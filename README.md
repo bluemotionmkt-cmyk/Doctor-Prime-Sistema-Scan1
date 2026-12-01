@@ -4,7 +4,7 @@ Aplicação web completa da campanha B2B de parceiros da Doctor Prime: landing p
 
 ## Como testar agora (demonstração local)
 
-Requisito: Node.js 20 ou superior.
+Requisito: Node.js 22 ou superior.
 
 ```bash
 npm install
@@ -54,20 +54,24 @@ Também cobre os casos de segurança e as regras de negócio:
 
 ## Publicação (Railway)
 
-1. Suba esta pasta para um repositório no GitHub e crie um serviço no Railway a partir dele. O `Dockerfile` e o `railway.json` já estão prontos.
-2. Em **Volumes**, crie um volume montado em `/app/data`. É onde fica o banco: sem volume, os dados se perdem a cada deploy.
-3. Em **Variables**, preencha as variáveis do `.env.example`:
-   - `APP_SECRET`: gere com `openssl rand -hex 32`;
-   - `PUBLIC_BASE_URL`: o domínio definitivo;
-   - `DATABASE_PATH=/app/data/doctorprime.db`;
-   - `ADMIN_EMAIL` e `ADMIN_PASSWORD`: criam o primeiro administrador;
-   - `TRUST_PROXY=1`.
-4. Em **Settings › Networking**, conecte o domínio (ex.: `parceiros.doctorprime.com.br`) e aponte o CNAME no DNS da Doctor Prime.
-5. Para um ambiente só de demonstração, use `SEED_DEMO=1` em um serviço separado. Nunca use essa opção no ambiente real.
+O passo a passo completo, para quem não é técnico, está no guia **Doctor Prime Parceiros — Como colocar o sistema no ar**. Resumo:
 
-A aplicação também roda em qualquer servidor com Docker ou Node.js (`npm ci --omit=dev && npm start`).
+1. Suba o conteúdo desta pasta para um repositório privado no GitHub e crie um serviço na Railway a partir dele. O `Dockerfile` e o `railway.json` já estão prontos.
+2. Conecte um **volume** ao serviço (qualquer caminho, ex.: `/data`). O banco vai para o volume automaticamente. Sem volume, o sistema se recusa a iniciar, para não perder dados.
+3. Em **Variables**, crie só `ADMIN_EMAIL` (login do primeiro administrador). A senha provisória aparece nos logs e é trocada no primeiro acesso.
+4. Gere o domínio em **Settings › Networking** e faça um **Redeploy**: o endereço dos QR Codes passa a ser o domínio da Railway.
+5. Domínio próprio (ex.: `parceiros.doctorprime.com.br`): adicione em **Custom Domain**, crie o CNAME no DNS da Doctor Prime e defina `PUBLIC_BASE_URL`. Faça isso **antes de imprimir os totens**.
 
-Se o administrador perder o acesso, rode no servidor:
+O que o sistema configura sozinho na Railway:
+
+- **Banco:** dentro do volume (`RAILWAY_VOLUME_MOUNT_PATH`), salvo se `DATABASE_PATH` for definido. Se o banco ficar fora do volume, o sistema não inicia.
+- **Chave secreta:** se `APP_SECRET` não for definida, é gerada uma vez e guardada no volume (`app-secret.key`).
+- **Endereço dos QR Codes:** `PUBLIC_BASE_URL`, senão o domínio gerado pela Railway. Se ainda for `localhost`, o painel mostra uma faixa vermelha.
+- **Administrador:** criado com `ADMIN_EMAIL`. `ADMIN_PASSWORD` é opcional; se faltar ou for fraca, o sistema gera uma senha provisória.
+
+A aplicação também roda em qualquer servidor com Docker ou Node.js 22 (`npm ci --omit=dev --ignore-scripts && npm start`).
+
+Se o administrador perder o acesso, outro administrador redefine a senha em **Usuários**. Se ninguém tiver acesso, rode no servidor:
 
 ```bash
 npm run create-admin -- email@doctorprime.com.br "Nome"
@@ -75,7 +79,7 @@ npm run create-admin -- email@doctorprime.com.br "Nome"
 
 O comando mostra uma senha provisória.
 
-**Backup:** o banco inteiro é o arquivo `doctorprime.db` no volume. Copie-o periodicamente (Railway › Volume › Backups, ou `sqlite3 doctorprime.db ".backup copia.db"`).
+**Backup:** o banco inteiro é o arquivo `doctorprime.db` no volume (a chave `app-secret.key` fica ao lado). Ative os backups do volume na Railway ou copie o arquivo periodicamente (`sqlite3 doctorprime.db ".backup copia.db"`).
 
 ## O que precisa ser conectado ou fornecido
 

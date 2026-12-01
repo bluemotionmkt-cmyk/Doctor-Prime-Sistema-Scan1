@@ -39,4 +39,5 @@
     </div>
   </aside>
   <main class="main" id="conteudo">
+    <% if (baseUrlIsLocal) { %><div class="flash flash-erro" role="alert"><strong>Os QR Codes estão apontando para <%= baseUrl %>.</strong> Na Railway, gere o domínio público (Settings › Networking › Generate Domain) ou crie a variável PUBLIC_BASE_URL. Não imprima totens antes de corrigir.</div><% } %>
     <%- include('flash') %>

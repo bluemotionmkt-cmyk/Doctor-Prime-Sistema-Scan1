@@ -14,6 +14,8 @@ const { createApp } = require('./src/app');
 const app = createApp();
 const server = app.listen(config.port, () => {
   console.log(`Doctor Prime Parceiros rodando em ${config.baseUrl} (porta ${config.port})`);
+  console.log(`Banco de dados: ${config.dbPath}`);
+  console.log(`Painel: ${config.baseUrl}/entrar   |   QR Codes apontam para: ${config.baseUrl}/p/…`);
 });
 
 function shutdown() {

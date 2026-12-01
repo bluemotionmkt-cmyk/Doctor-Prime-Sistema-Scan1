@@ -52,6 +52,7 @@ function createApp() {
     res.locals.user = null;
     res.locals.csrf = '';
     res.locals.baseUrl = config.baseUrl;
+    res.locals.baseUrlIsLocal = config.isProd && config.baseUrlIsLocal;
     res.locals.demo = db.getSetting('demo_mode') === '1';
     // Mensagem de retorno (flash) guardada em cookie de uso único
     const raw = util.unsign(req.cookies && req.cookies.dp_flash);
