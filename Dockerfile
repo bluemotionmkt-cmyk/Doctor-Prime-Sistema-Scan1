@@ -1,7 +1,7 @@
 FROM node:22-slim
 ENV NODE_ENV=production
 WORKDIR /app
-COPY package.json package-lock.json .npmrc ./
+COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY . .
 # O banco SQLite fica em /app/data — monte um volume persistente nesse caminho.
