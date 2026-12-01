@@ -1,0 +1,93 @@
+<%- include('../partials/admin-top') %>
+<% const s = settings; const e = errors || {};
+   const commissionValue = s.commission_value !== undefined ? s.commission_value : (Number(s.commission_cents) / 100).toFixed(2).replace('.', ',');
+   const err = (k) => e[k] ? `<span class="field-error">${e[k]}</span>` : ''; %>
+<header class="main-head"><div><h1>Configurações</h1></div></header>
+<% if (Object.keys(e).length) { %><div class="flash flash-erro" role="alert">Confira os campos destacados.</div><% } %>
+
+<div class="notice info"><strong>Endereço dos QR Codes:</strong> <%= baseUrl %>/p/… &nbsp;Definido na variável de ambiente PUBLIC_BASE_URL. Confirme o domínio definitivo antes de mandar os totens para a gráfica: QR Codes impressos não podem ser alterados.</div>
+
+<form method="post" action="/admin/configuracoes">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+  <section class="panel">
+    <div class="panel-head"><h2>Rastreamento e comissão</h2></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <div class="field<%= e.attribution_days ? ' has-error' : '' %>">
+          <label for="attribution_days">Janela de atribuição (dias)</label>
+          <input id="attribution_days" name="attribution_days" type="number" min="1" max="365" value="<%= s.attribution_days %>">
+          <span class="help">Por quanto tempo, depois de ler o QR Code, o visitante continua ligado ao parceiro se voltar à página.</span><%- err('attribution_days') %>
+        </div>
+        <div class="field<%= e.commission_value ? ' has-error' : '' %>">
+          <label for="commission_value">Comissão por fechamento válido (R$)</label>
+          <input id="commission_value" name="commission_value" type="text" inputmode="decimal" value="<%= commissionValue %>">
+          <span class="help">Vale para novas conversões. Comissões já geradas mantêm o valor original.</span><%- err('commission_value') %>
+        </div>
+        <fieldset class="field full" style="border:0;padding:0">
+          <legend class="label" style="font-weight:600;font-size:.9rem;margin-bottom:.4rem">Se a pessoa ler QR Codes de dois parceiros diferentes</legend>
+          <label class="check"><input type="radio" name="attribution_model" value="primeiro"<%= s.attribution_model !== 'ultimo' ? ' checked' : '' %>><span><strong>O primeiro parceiro mantém a indicação</strong> (recomendado: protege quem apresentou a Doctor Prime primeiro)</span></label>
+          <label class="check" style="margin-top:.4rem"><input type="radio" name="attribution_model" value="ultimo"<%= s.attribution_model === 'ultimo' ? ' checked' : '' %>><span><strong>O último QR Code lido fica com a indicação</strong></span></label>
+        </fieldset>
+        <div class="field<%= e.dedupe_days ? ' has-error' : '' %>">
+          <label for="dedupe_days">Evitar leads duplicados por (dias)</label>
+          <input id="dedupe_days" name="dedupe_days" type="number" min="1" max="365" value="<%= s.dedupe_days %>">
+          <span class="help">Mesmo WhatsApp ou e-mail nesse período vira um reenvio no lead existente, sem criar outro.</span><%- err('dedupe_days') %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Landing page</h2><a class="btn btn-ghost btn-sm" href="/" target="_blank">Abrir página</a></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <div class="field full"><label for="lp_headline">Título principal</label><input id="lp_headline" name="lp_headline" type="text" maxlength="140" value="<%= s.lp_headline %>"></div>
+        <div class="field full"><label for="lp_subtitle">Texto de apoio</label><textarea id="lp_subtitle" name="lp_subtitle" maxlength="300"><%= s.lp_subtitle %></textarea></div>
+        <div class="field<%= e.lp_video_url ? ' has-error' : '' %>">
+          <label for="lp_video_url">Vídeo institucional (35 s)</label>
+          <input id="lp_video_url" name="lp_video_url" type="text" value="<%= s.lp_video_url %>" placeholder="https://youtu.be/…">
+          <span class="help">Link do YouTube, Vimeo ou de um arquivo .mp4. Sem link, a seção do vídeo fica oculta.</span><%- err('lp_video_url') %>
+        </div>
+        <div class="field<%= e.lp_whatsapp ? ' has-error' : '' %>">
+          <label for="lp_whatsapp">WhatsApp da Doctor Prime <span class="opt">(opcional)</span></label>
+          <input id="lp_whatsapp" name="lp_whatsapp" type="tel" value="<%= s.lp_whatsapp %>" placeholder="5519999999999">
+          <span class="help">Mostra o botão de WhatsApp na página.</span><%- err('lp_whatsapp') %>
+        </div>
+      </div>
+      <h3 style="font-size:1rem;margin:.75rem 0 .25rem">Depoimentos</h3>
+      <p class="help" style="margin-bottom:1rem">Use apenas depoimentos reais, com autorização do cliente. Depoimentos vazios não aparecem.</p>
+      <% testimonials.slice(0, 3).forEach((t, i) => { %>
+        <div class="form-grid" style="padding:1rem;border:1px solid var(--c-line);border-radius:var(--r-s);margin-bottom:.75rem">
+          <div class="field"><label for="t<%= i %>_name">Nome</label><input id="t<%= i %>_name" name="t<%= i %>_name" type="text" maxlength="80" value="<%= t.name %>"></div>
+          <div class="field"><label for="t<%= i %>_role">Detalhe <span class="opt">(cidade, há quanto tempo é cliente)</span></label><input id="t<%= i %>_role" name="t<%= i %>_role" type="text" maxlength="80" value="<%= t.role %>"></div>
+          <div class="field full" style="margin-bottom:0"><label for="t<%= i %>_text">Depoimento</label><textarea id="t<%= i %>_text" name="t<%= i %>_text" maxlength="400"><%= t.text %></textarea></div>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Privacidade (LGPD)</h2></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <div class="field"><label for="company_legal_name">Nome da empresa (controladora dos dados)</label><input id="company_legal_name" name="company_legal_name" type="text" maxlength="160" value="<%= s.company_legal_name %>"></div>
+        <div class="field<%= e.privacy_contact_email ? ' has-error' : '' %>"><label for="privacy_contact_email">E-mail para pedidos de titulares</label><input id="privacy_contact_email" name="privacy_contact_email" type="email" value="<%= s.privacy_contact_email %>" placeholder="privacidade@doctorprime.com.br"><%- err('privacy_contact_email') %></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Integrações</h2><p>Envia cada lead novo para outro sistema (CRM, planilha, automação de WhatsApp) via Make, Zapier ou n8n.</p></div>
+    <div class="panel-body">
+      <div class="field<%= e.lead_webhook_url ? ' has-error' : '' %>">
+        <label for="lead_webhook_url">URL do webhook de novos leads <span class="opt">(opcional)</span></label>
+        <input id="lead_webhook_url" name="lead_webhook_url" type="url" value="<%= s.lead_webhook_url %>" placeholder="https://hook.make.com/…">
+        <span class="help">Recebe um POST em JSON com nome, WhatsApp, e-mail, interesse e parceiro de origem.</span><%- err('lead_webhook_url') %>
+      </div>
+    </div>
+  </section>
+
+  <button class="btn" type="submit">Salvar configurações</button>
+</form>
+<%- include('../partials/admin-bottom') %>

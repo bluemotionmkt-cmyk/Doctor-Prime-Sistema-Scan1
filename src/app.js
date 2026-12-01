@@ -1,0 +1,96 @@
+'use strict';
+const path = require('path');
+const express = require('express');
+const helmet = require('helmet');
+const cookieParser = require('cookie-parser');
+const config = require('./config');
+const db = require('./db');
+const auth = require('./auth');
+const util = require('./util');
+const { icon } = require('./icons');
+
+function createApp() {
+  db.get(); // garante banco aberto e esquema criado
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', config.trustProxy);
+  app.set('view engine', 'ejs');
+  app.set('views', path.join(__dirname, '..', 'views'));
+
+  app.use(helmet({
+    contentSecurityPolicy: {
+      useDefaults: true,
+      directives: {
+        'default-src': ["'self'"],
+        'script-src': ["'self'"],
+        'style-src': ["'self'", "'unsafe-inline'"],
+        'img-src': ["'self'", 'data:'],
+        'font-src': ["'self'"],
+        'media-src': ["'self'", 'https:'],
+        'frame-src': ['https://www.youtube-nocookie.com', 'https://player.vimeo.com'],
+        'connect-src': ["'self'"],
+        'form-action': ["'self'"],
+        'frame-ancestors': ["'none'"],
+        'upgrade-insecure-requests': config.isProd ? [] : null,
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+    strictTransportSecurity: config.isProd,
+  }));
+
+  app.use(express.urlencoded({ extended: true, limit: '50kb' }));
+  app.use(express.json({ limit: '20kb' }));
+  app.use(cookieParser());
+  app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: config.isProd ? '7d' : 0, index: false }));
+
+  // Helpers disponíveis em todas as views
+  app.use((req, res, next) => {
+    res.locals.h = util;
+    res.locals.icon = icon;
+    res.locals.path = req.path;
+    res.locals.query = req.query;
+    res.locals.user = null;
+    res.locals.csrf = '';
+    res.locals.baseUrl = config.baseUrl;
+    res.locals.demo = db.getSetting('demo_mode') === '1';
+    // Mensagem de retorno (flash) guardada em cookie de uso único
+    const raw = util.unsign(req.cookies && req.cookies.dp_flash);
+    res.locals.flash = null;
+    if (raw) {
+      try { res.locals.flash = JSON.parse(Buffer.from(raw, 'base64url').toString()); } catch { /* ignora */ }
+      res.clearCookie('dp_flash', { path: '/' });
+    }
+    res.flash = (type, message) => {
+      const v = Buffer.from(JSON.stringify({ type, message })).toString('base64url');
+      res.cookie('dp_flash', util.sign(v), { httpOnly: true, sameSite: 'lax', secure: config.isProd, path: '/', maxAge: 60000 });
+    };
+    next();
+  });
+
+  app.use(auth.loadSession);
+  app.use((req, res, next) => { res.set('Cache-Control', req.user ? 'no-store' : 'no-cache'); next(); });
+
+  app.get('/healthz', (req, res) => {
+    db.get().prepare('SELECT 1').get();
+    res.json({ ok: true });
+  });
+
+  app.use('/', require('./routes/public'));
+  app.use('/admin', require('./routes/admin'));
+  app.use('/parceiro', require('./routes/partner'));
+
+  app.use((req, res) => {
+    res.status(404).render('public/erro', { title: 'Página não encontrada', message: 'O endereço acessado não existe.' });
+  });
+
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, req, res, next) => {
+    console.error(err);
+    if (res.headersSent) return;
+    res.status(500).render('public/erro', { title: 'Algo deu errado', message: 'Não foi possível concluir a ação. Tente novamente em instantes.' });
+  });
+
+  return app;
+}
+
+module.exports = { createApp };
