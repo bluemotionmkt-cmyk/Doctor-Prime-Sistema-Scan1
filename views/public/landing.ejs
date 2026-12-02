@@ -11,7 +11,7 @@
 
 <header class="lp-top">
   <div class="wrap">
-    <a href="/" aria-label="Doctor Prime — início"><img src="/img/logo.svg" alt="Doctor Prime" width="174" height="30"></a>
+    <a href="/" aria-label="Doctor Prime — início"><img src="/img/logo.svg" alt="Doctor Prime" width="165" height="40"></a>
     <% if (whatsapp) { %>
       <a class="btn btn-ghost" href="https://wa.me/<%= whatsapp %>?text=<%= encodeURIComponent('Olá! Vim pela página da Doctor Prime e quero saber mais sobre a assinatura.') %>" target="_blank" rel="noopener"><%- icon('chat') %>WhatsApp</a>
     <% } else { %>
@@ -167,7 +167,10 @@
 
 <footer class="lp-foot">
   <div class="wrap">
-    <span>© <%= new Date().getFullYear() %> <%= settings.company_legal_name %></span>
+    <div class="lp-foot-brand">
+      <img src="/img/logo-white.svg" alt="Doctor Prime" width="133" height="34">
+      <span>© <%= new Date().getFullYear() %> <%= settings.company_legal_name %></span>
+    </div>
     <nav aria-label="Links do rodapé">
       <a href="/privacidade">Política de privacidade</a>
       <a href="/entrar">Área do parceiro</a>

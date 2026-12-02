@@ -85,7 +85,7 @@ O comando mostra uma senha provisória.
 
 | Item | Onde | Situação |
 |---|---|---|
-| Logo oficial | substituir `public/img/logo.svg` e `public/img/logo-white.svg` (versão para fundo azul), mantendo os nomes | logo provisória em uso |
+| Logo oficial | `public/img/logo.svg` (fundo claro), `public/img/logo-white.svg` (versão oficial para fundo azul) e `public/img/favicon.svg` | logos oficiais em uso |
 | Domínio definitivo | variável `PUBLIC_BASE_URL` | **definir antes de imprimir os totens**: QR impresso não muda |
 | Vídeo institucional (35 s) | Configurações › Landing page (YouTube, Vimeo ou .mp4) | aguardando arquivo |
 | Depoimentos reais e autorizados | Configurações › Landing page | demonstração usa textos de exemplo marcados |

@@ -4,7 +4,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 76px; }
 /* Topo */
 .lp-top { position: sticky; top: 0; z-index: 20; background: var(--c-white); border-bottom: 1px solid var(--c-line); }
 .lp-top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 64px; }
-.lp-top img { height: 30px; width: auto; display: block; }
+.lp-top img { height: 40px; width: auto; display: block; }
 .lp-top .btn { min-height: 40px; }
 
 /* Hero */
@@ -96,6 +96,8 @@ html { scroll-behavior: smooth; scroll-padding-top: 76px; }
 .lp-foot { background: var(--c-navy-950); color: #A9BBD1; padding: 2rem 0 5.5rem; font-size: .9rem; }
 .lp-foot .wrap { display: grid; gap: 1rem; }
 .lp-foot a { color: #DCE6F2; }
+.lp-foot-brand { display: grid; gap: .75rem; justify-items: start; }
+.lp-foot-brand img { height: 34px; width: auto; display: block; }
 .lp-foot nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
 
 .cookie-bar {
