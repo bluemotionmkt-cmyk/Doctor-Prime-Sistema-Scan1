@@ -1,5 +1,20 @@
 'use strict';
 const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+
+function assetVersion(dir) {
+  const hash = crypto.createHash('sha1');
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .forEach((e) => {
+      const full = path.join(d, e.name);
+      if (e.isDirectory()) walk(full);
+      else hash.update(e.name).update(fs.readFileSync(full));
+    });
+  walk(dir);
+  return hash.digest('hex').slice(0, 10);
+}
 const express = require('express');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
@@ -42,6 +57,10 @@ function createApp() {
   app.use(express.json({ limit: '20kb' }));
   app.use(cookieParser());
   app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: config.isProd ? '7d' : 0, index: false }));
+
+  // Versão dos arquivos de /public (logos, estilos, scripts). Muda sempre que algum deles muda,
+  // então o navegador busca a versão nova na hora, apesar do cache de 7 dias.
+  app.locals.assetV = assetVersion(path.join(__dirname, '..', 'public'));
 
   // Helpers disponíveis em todas as views
   app.use((req, res, next) => {

@@ -3,12 +3,12 @@
 <head>
 <%- include('../partials/head') %>
 <meta name="robots" content="noindex, nofollow">
-<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/app.css?v=<%= assetV %>">
 </head>
 <body>
 <div class="auth">
   <main class="auth-box">
-    <img src="/img/logo.svg" alt="Doctor Prime" width="198" height="48">
+    <img src="/img/logo.svg?v=<%= assetV %>" alt="Doctor Prime" width="198" height="48">
     <h1>Entrar</h1>
     <p class="muted small" style="margin-bottom:1.25rem">Painel da equipe Doctor Prime e área dos estabelecimentos parceiros.</p>
     <%- include('../partials/flash') %>

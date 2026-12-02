@@ -3,7 +3,7 @@
 <head>
 <%- include('partials/head') %>
 <meta name="robots" content="noindex, nofollow">
-<link rel="stylesheet" href="/css/print.css">
+<link rel="stylesheet" href="/css/print.css?v=<%= assetV %>">
 </head>
 <body>
 <div class="toolbar">
@@ -11,7 +11,7 @@
   <button class="btn" type="button" data-print>Imprimir ou salvar PDF</button>
 </div>
 <article class="sheet">
-  <header class="band"><img src="/img/logo-white.svg" alt="Doctor Prime" width="251" height="64"></header>
+  <header class="band"><img src="/img/logo-white.svg?v=<%= assetV %>" alt="Doctor Prime" width="251" height="64"></header>
   <div class="body">
     <h1>Aponte a câmera do celular</h1>
     <p class="sub">Conheça a Doctor Prime e fale com um consultor, sem compromisso.</p>
@@ -20,6 +20,6 @@
   </div>
   <footer class="foot"><span><%= url.replace(/^https?:\/\//, '') %></span></footer>
 </article>
-<script src="/js/app.js" defer></script>
+<script src="/js/app.js?v=<%= assetV %>" defer></script>
 </body>
 </html>
