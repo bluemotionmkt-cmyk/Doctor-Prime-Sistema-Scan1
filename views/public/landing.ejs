@@ -115,7 +115,7 @@
       </div>
       <div class="video-frame">
         <% if (video && video.type === 'iframe') { %>
-          <iframe src="<%= video.src %>" title="Vídeo institucional Doctor Prime" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+          <iframe src="<%= video.src %>" title="Vídeo institucional Doctor Prime" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
         <% } else if (video && video.type === 'video') { %>
           <video src="<%= video.src %>" controls playsinline preload="metadata"></video>
         <% } else { %>

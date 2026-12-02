@@ -50,6 +50,9 @@ function createApp() {
       },
     },
     crossOriginEmbedderPolicy: false,
+    // O YouTube recusa o player (erro 153) quando o site não informa a própria origem.
+    // Envia só o domínio (nunca o caminho, que pode ter o código do parceiro).
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     strictTransportSecurity: config.isProd,
   }));
 
