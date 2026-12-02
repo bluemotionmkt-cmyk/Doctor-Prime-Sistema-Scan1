@@ -45,7 +45,7 @@
         <div class="field full"><label for="lp_headline">Título principal</label><input id="lp_headline" name="lp_headline" type="text" maxlength="140" value="<%= s.lp_headline %>"></div>
         <div class="field full"><label for="lp_subtitle">Texto de apoio</label><textarea id="lp_subtitle" name="lp_subtitle" maxlength="300"><%= s.lp_subtitle %></textarea></div>
         <div class="field<%= e.lp_video_url ? ' has-error' : '' %>">
-          <label for="lp_video_url">Vídeo institucional (35 s)</label>
+          <label for="lp_video_url">Vídeo institucional (até 2 min)</label>
           <input id="lp_video_url" name="lp_video_url" type="text" value="<%= s.lp_video_url %>" placeholder="https://youtu.be/…">
           <span class="help">Link do YouTube, Vimeo ou de um arquivo .mp4. Sem link, a seção do vídeo fica oculta.</span><%- err('lp_video_url') %>
         </div>
