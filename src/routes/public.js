@@ -22,8 +22,14 @@ const loginLimiter = rateLimit({
 
 function videoEmbed(url) {
   if (!url) return null;
-  let m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{11})/);
-  if (m) return { type: 'iframe', src: `https://www.youtube-nocookie.com/embed/${m[1]}?rel=0&modestbranding=1&playsinline=1` };
+  let m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);
+  if (m) {
+    return {
+      type: 'iframe', yt: m[1], watch: `https://www.youtube.com/watch?v=${m[1]}`,
+      src: `https://www.youtube-nocookie.com/embed/${m[1]}?rel=0&modestbranding=1&playsinline=1`,
+      thumb: `https://i.ytimg.com/vi/${m[1]}/maxresdefault.jpg`, thumbSmall: `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`,
+    };
+  }
   m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
   if (m) return { type: 'iframe', src: `https://player.vimeo.com/video/${m[1]}?dnt=1` };
   if (/^(https:\/\/|\/)[^\s]+\.(mp4|webm)(\?.*)?$/i.test(url)) return { type: 'video', src: url };
@@ -32,10 +38,18 @@ function videoEmbed(url) {
 
 function landingData(settings) {
   let testimonials = [];
-  try { testimonials = JSON.parse(settings.lp_testimonials || '[]').filter((t) => t && t.text && t.name).slice(0, 3); } catch { testimonials = []; }
+  try { testimonials = JSON.parse(settings.lp_testimonials || '[]'); } catch { testimonials = []; }
+  // Depoimentos em vídeo: só aparecem os que têm vídeo (no modo demonstração, mostra o espaço reservado)
+  const demo = settings.demo_mode === '1';
+  testimonials = testimonials.filter((t) => t && (t.video || (demo && t.name))).slice(0, 3)
+    .map((t) => ({ name: t.name || '', role: t.role || '', embed: videoEmbed(t.video) }));
+  const overlay = Math.min(90, Math.max(0, Number(settings.lp_hero_overlay) || 0));
   return {
     settings,
     testimonials,
+    heroImage: /^\/media\/[a-z0-9-]+\.jpg$/.test(settings.lp_hero_image || '') ? settings.lp_hero_image : '',
+    heroOverlay: (overlay / 100).toFixed(2),
+    vertical: settings.lp_testimonial_format !== 'horizontal',
     video: videoEmbed(settings.lp_video_url),
     whatsapp: String(settings.lp_whatsapp || '').replace(/\D/g, ''),
   };

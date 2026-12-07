@@ -1,5 +1,6 @@
 'use strict';
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 
@@ -69,6 +70,8 @@ module.exports = {
   // URL pública usada nos QR Codes. Defina o domínio definitivo ANTES de imprimir os totens.
   baseUrl,
   dbPath,
+  // Imagens enviadas pelo painel (ficam no mesmo disco do banco)
+  uploadsDir: dbPath === ':memory:' ? path.join(os.tmpdir(), 'dp-uploads') : path.join(path.dirname(dbPath), 'uploads'),
   secret,
   trustProxy: parseTrustProxy(env.TRUST_PROXY),
   sessionDays: Number(env.SESSION_DAYS || 7),

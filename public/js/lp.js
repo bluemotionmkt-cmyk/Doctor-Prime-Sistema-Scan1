@@ -108,3 +108,33 @@
     });
   }
 })();
+
+// Vídeos do YouTube: mostra a capa e só carrega o player quando a pessoa clica (página mais leve)
+(function () {
+  'use strict';
+  Array.prototype.forEach.call(document.querySelectorAll('.yt'), function (a) {
+    var img = a.querySelector('img');
+    if (img) {
+      var fallback = function () {
+        if (img.dataset.fallback && img.src !== img.dataset.fallback) img.src = img.dataset.fallback;
+        else img.style.visibility = 'hidden';   // sem capa: fica o fundo preto com o botão de play
+      };
+      // vídeos sem capa em alta resolução devolvem uma imagem cinza de 120 px
+      img.addEventListener('load', function () { if (img.naturalWidth && img.naturalWidth <= 120) fallback(); });
+      img.addEventListener('error', fallback);
+      if (img.complete && img.naturalWidth && img.naturalWidth <= 120) fallback();
+    }
+    a.addEventListener('click', function (ev) {
+      if (!a.dataset.embed) return;
+      ev.preventDefault();
+      var f = document.createElement('iframe');
+      f.src = a.dataset.embed;
+      f.title = a.getAttribute('aria-label') || 'Vídeo';
+      f.setAttribute('allow', 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen');
+      f.setAttribute('allowfullscreen', '');
+      f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      a.replaceWith(f);
+      f.focus();
+    });
+  });
+})();

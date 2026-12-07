@@ -44,9 +44,9 @@ function seed() {
 
   db.setSetting('demo_mode', '1');
   db.setSetting('lp_testimonials', JSON.stringify([
-    { name: 'Cliente de exemplo 1', role: 'Piracicaba', text: 'Texto de exemplo. Substitua por um depoimento real e autorizado de um cliente da Doctor Prime.' },
-    { name: 'Cliente de exemplo 2', role: 'Americana', text: 'Texto de exemplo. Um bom depoimento conta, em duas ou três frases, o que mudou depois de assinar.' },
-    { name: 'Cliente de exemplo 3', role: 'Limeira', text: 'Texto de exemplo. Prefira falas concretas sobre atendimento, agilidade e cuidado com a família.' },
+    { name: 'Cliente de exemplo 1', role: 'Piracicaba', video: '' },
+    { name: 'Cliente de exemplo 2', role: 'Americana', video: '' },
+    { name: 'Cliente de exemplo 3', role: 'Limeira', video: '' },
   ]));
   db.setSetting('privacy_contact_email', 'privacidade@demo.doctorprime.com.br');
 

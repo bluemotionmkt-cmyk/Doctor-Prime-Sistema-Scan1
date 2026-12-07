@@ -39,7 +39,7 @@ function createApp() {
         'default-src': ["'self'"],
         'script-src': ["'self'"],
         'style-src': ["'self'", "'unsafe-inline'"],
-        'img-src': ["'self'", 'data:'],
+        'img-src': ["'self'", 'data:', 'blob:', 'https://i.ytimg.com'],
         'font-src': ["'self'"],
         'media-src': ["'self'", 'https:'],
         'frame-src': ['https://www.youtube-nocookie.com', 'https://player.vimeo.com'],
@@ -98,6 +98,11 @@ function createApp() {
     res.json({ ok: true });
   });
 
+  // Imagens enviadas pelo painel (ex.: foto do topo da landing). Nome com hash: cache longo.
+  app.get('/media/:name', (req, res, next) => {
+    if (!/^[a-z0-9-]{1,60}\.jpg$/.test(req.params.name)) return next();
+    res.sendFile(path.join(config.uploadsDir, req.params.name), { maxAge: '365d', immutable: true }, (err) => { if (err) next(); });
+  });
   app.use('/', require('./routes/public'));
   app.use('/admin', require('./routes/admin'));
   app.use('/parceiro', require('./routes/partner'));

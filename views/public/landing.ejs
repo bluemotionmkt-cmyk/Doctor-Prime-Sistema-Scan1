@@ -9,37 +9,76 @@
 <% const v = values || {}; const err = errors || {}; const hasErrors = Object.keys(err).length > 0; %>
 <body data-ref="<%= attribution ? attribution.token || '' : '' %>" data-ref-at="<%= attribution ? Date.parse(attribution.at) : '' %>" data-ref-days="<%= attributionDays %>">
 
-<header class="lp-top">
-  <div class="wrap">
-    <a href="/" aria-label="Doctor Prime — início"><img src="/img/logo.svg?v=<%= assetV %>" alt="Doctor Prime" width="165" height="40"></a>
-    <% if (whatsapp) { %>
-      <a class="btn btn-ghost" href="https://wa.me/<%= whatsapp %>?text=<%= encodeURIComponent('Olá! Vim pela página da Doctor Prime e quero saber mais sobre a assinatura.') %>" target="_blank" rel="noopener"><%- icon('chat') %>WhatsApp</a>
-    <% } else { %>
-      <a class="btn btn-ghost" href="#contato">Quero contato</a>
-    <% } %>
-  </div>
-</header>
-
+<% const nextId = (video || demo) ? 'video' : (settings.lp_subtitle ? 'frase' : (testimonials.length ? 'depoimentos' : 'contato')); %>
 <main>
-  <section class="hero" aria-labelledby="titulo">
-    <div class="wrap hero-grid">
-      <div class="hero-copy">
-        <% if (attribution) { %>
-          <p class="ref-tag"><%- icon('pin', 16) %><span>Você chegou por indicação de <strong><%= attribution.partnerName %></strong></span></p>
-        <% } %>
-        <h1 id="titulo"><%= settings.lp_headline %></h1>
-        <% if (settings.lp_subtitle) { %><p class="lead"><%= settings.lp_subtitle %></p><% } %>
-        <ul class="hero-points">
+  <section class="hero2<%= heroImage ? '' : ' no-img' %>" aria-labelledby="titulo" style="--ov: <%= heroOverlay %>;<% if (heroImage) { %> background-image: url('<%= heroImage %>');<% } %>">
+    <div class="wrap hero2-top">
+      <a href="/" aria-label="Doctor Prime — início"><img src="/img/logo-white.svg?v=<%= assetV %>" alt="Doctor Prime" width="173" height="44"></a>
+      <% if (whatsapp) { %>
+        <a class="btn btn-glass" href="https://wa.me/<%= whatsapp %>?text=<%= encodeURIComponent('Olá! Vim pela página da Doctor Prime e quero saber mais sobre a assinatura.') %>" target="_blank" rel="noopener"><%- icon('chat') %>WhatsApp</a>
+      <% } %>
+    </div>
+    <div class="wrap hero2-body">
+      <% if (attribution) { %>
+        <p class="ref-tag"><%- icon('pin', 16) %><span>Você chegou por indicação de <strong><%= attribution.partnerName %></strong></span></p>
+      <% } %>
+      <h1 id="titulo"><%= settings.lp_headline %></h1>
+      <a class="btn btn-red btn-hero" href="#<%= nextId %>"><%= settings.lp_hero_button %><%- icon('down', 20) %></a>
+    </div>
+    <a class="hero2-cue" href="#<%= nextId %>" aria-label="Ir para a próxima seção"><%- icon('down', 22) %></a>
+  </section>
+
+  <% if (video || demo) { %>
+  <section class="lp-video" id="video" aria-labelledby="t-video">
+    <div class="wrap">
+      <h2 class="sr-only" id="t-video">Vídeo de apresentação da Doctor Prime</h2>
+      <div class="video-frame video-main">
+        <%- include('../partials/video-embed', { v: video, title: 'Vídeo de apresentação da Doctor Prime', placeholder: 'Espaço do vídeo de apresentação' }) %>
+      </div>
+    </div>
+  </section>
+  <% } %>
+
+  <% if (settings.lp_subtitle) { %>
+  <section class="lp-phrase" id="frase">
+    <div class="wrap"><p><%= settings.lp_subtitle %></p></div>
+  </section>
+  <% } %>
+
+  <% if (testimonials.length) { %>
+  <section class="lp-dep" id="depoimentos" aria-labelledby="t-dep">
+    <div class="wrap">
+      <h2 class="title" id="t-dep">Quem já é cliente</h2>
+      <div class="dep-grid<%= vertical ? ' is-vertical' : '' %>">
+        <% testimonials.forEach((t, i) => { %>
+          <figure class="dep">
+            <div class="video-frame dep-frame">
+              <%- include('../partials/video-embed', { v: t.embed, title: 'Depoimento' + (t.name ? ' de ' + t.name : ''), placeholder: 'Espaço do depoimento ' + (i + 1) }) %>
+            </div>
+            <% if (t.name || t.role) { %>
+              <figcaption><%= t.name %><% if (t.role) { %><span><%= t.role %></span><% } %></figcaption>
+            <% } %>
+          </figure>
+        <% }) %>
+      </div>
+      <% if (demo && testimonials.some((t) => !t.embed)) { %><span class="example-flag">Depoimentos de demonstração: cadastre os vídeos reais em Configurações antes de publicar.</span><% } %>
+    </div>
+  </section>
+  <% } %>
+
+  <section class="lp-form" id="contato" aria-labelledby="t-contato">
+    <div class="wrap lp-form-grid">
+      <div class="lp-form-copy">
+        <h2 class="title" id="t-contato">Fale com um consultor</h2>
+        <p class="sub">Deixe seu contato. Retornamos no horário que você escolher, sem compromisso.</p>
+        <ul class="lp-points">
           <li><%- icon('chat', 18) %><span>Um consultor fala com você pelo WhatsApp ou por telefone</span></li>
           <li><%- icon('clock', 18) %><span>Você escolhe o melhor horário para o contato</span></li>
           <li><%- icon('shield', 18) %><span>Seus dados ficam protegidos, conforme a LGPD</span></li>
         </ul>
       </div>
-
-      <div class="form-card" id="contato">
+      <div class="form-card">
         <div id="form-area">
-          <h2>Fale com um consultor</h2>
-          <p class="form-intro">Leva menos de um minuto. Retornamos no horário que você escolher.</p>
           <div class="flash flash-erro form-alert<%= hasErrors ? ' show' : '' %>" id="form-alert" role="alert"><%= hasErrors ? 'Confira os campos destacados.' : '' %></div>
           <form id="lead-form" method="post" action="/lead" novalidate>
             <input type="hidden" name="started_at" value="<%= Date.now() %>">
@@ -103,64 +142,6 @@
           <% if (whatsapp) { %><a class="btn btn-ghost" href="https://wa.me/<%= whatsapp %>" target="_blank" rel="noopener"><%- icon('chat') %>Prefiro chamar agora</a><% } %>
         </div>
       </div>
-    </div>
-  </section>
-
-  <% if (video || demo) { %>
-  <section class="section" aria-labelledby="t-video">
-    <div class="wrap video-grid">
-      <div>
-        <h2 class="title" id="t-video">Conheça a Doctor Prime em até 2 minutos</h2>
-        <p class="sub">Veja como a assinatura funciona e como é o atendimento.</p>
-      </div>
-      <div class="video-frame">
-        <% if (video && video.type === 'iframe') { %>
-          <iframe src="<%= video.src %>" title="Vídeo institucional Doctor Prime" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
-        <% } else if (video && video.type === 'video') { %>
-          <video src="<%= video.src %>" controls playsinline preload="metadata"></video>
-        <% } else { %>
-          <div class="video-placeholder"><div><%- icon('play', 44) %><strong>Espaço do vídeo institucional</strong><span class="small">Cadastre o link em Configurações › Landing page.</span></div></div>
-        <% } %>
-      </div>
-    </div>
-  </section>
-  <% } %>
-
-  <section class="section" aria-labelledby="t-como" style="padding-top:<%= video || demo ? '0' : '' %>">
-    <div class="wrap">
-      <h2 class="title" id="t-como">Como funciona</h2>
-      <ol class="steps">
-        <li><h3>Deixe seu contato</h3><p>Preencha o formulário com seu nome e WhatsApp.</p></li>
-        <li><h3>Converse com um consultor</h3><p>A equipe da Doctor Prime fala com você no horário escolhido e tira suas dúvidas.</p></li>
-        <li><h3>Decida com calma</h3><p>Você recebe as condições da assinatura e escolhe se quer seguir.</p></li>
-      </ol>
-    </div>
-  </section>
-
-  <% if (testimonials.length) { %>
-  <section class="section quotes-section" aria-labelledby="t-dep">
-    <div class="wrap">
-      <h2 class="title" id="t-dep">Quem já é cliente</h2>
-      <div class="quotes">
-        <% for (const t of testimonials) { %>
-          <figure class="quote">
-            <blockquote><%= t.text %></blockquote>
-            <figcaption><%= t.name %><% if (t.role) { %><span><%= t.role %></span><% } %></figcaption>
-          </figure>
-        <% } %>
-      </div>
-      <% if (demo) { %><span class="example-flag">Depoimentos de demonstração: troque pelos reais em Configurações antes de publicar.</span><% } %>
-    </div>
-  </section>
-  <% } %>
-
-  <section class="cta-band">
-    <div class="wrap">
-      <div>
-        <h2>Ficou com alguma dúvida?</h2>
-        <p>Um consultor explica tudo, sem compromisso.</p>
-      </div>
-      <a class="btn btn-red" href="#contato">Quero receber contato</a>
     </div>
   </section>
 </main>

@@ -1,4 +1,7 @@
 'use strict';
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const config = require('../config');
 const db = require('../db');
@@ -421,7 +424,8 @@ router.get('/configuracoes', adminOnly, (req, res) => {
   const settings = db.getSettings();
   let testimonials = [];
   try { testimonials = JSON.parse(settings.lp_testimonials || '[]'); } catch { testimonials = []; }
-  while (testimonials.length < 3) testimonials.push({ name: '', role: '', text: '' });
+  testimonials = testimonials.slice(0, 3).map((t) => ({ name: t.name || '', role: t.role || '', video: t.video || '' }));
+  while (testimonials.length < 3) testimonials.push({ name: '', role: '', video: '' });
   res.render('admin/settings', { title: 'Configurações', settings, testimonials, errors: {} });
 });
 
@@ -444,8 +448,13 @@ router.post('/configuracoes', adminOnly, (req, res) => {
   if (privacyEmail && !util.isEmail(privacyEmail)) errors.privacy_contact_email = 'E-mail inválido.';
 
   const testimonials = [0, 1, 2].map((i) => ({
-    name: util.clean(b[`t${i}_name`], 80), role: util.clean(b[`t${i}_role`], 80), text: util.clean(b[`t${i}_text`], 400),
+    name: util.clean(b[`t${i}_name`], 80), role: util.clean(b[`t${i}_role`], 80), video: util.clean(b[`t${i}_video`], 500),
   }));
+  testimonials.forEach((t, i) => {
+    if (t.video && !/^(https:\/\/|\/)[^\s]+$/i.test(t.video)) errors[`t${i}_video`] = 'Use um link do YouTube, Vimeo ou de um arquivo .mp4 (https://).';
+  });
+  const overlay = Number(b.lp_hero_overlay);
+  if (!Number.isInteger(overlay) || overlay < 0 || overlay > 90) errors.lp_hero_overlay = 'Use um número de 0 a 90.';
 
   if (Object.keys(errors).length) {
     const settings = { ...db.getSettings(), ...b };
@@ -462,12 +471,41 @@ router.post('/configuracoes', adminOnly, (req, res) => {
   db.setSetting('lp_subtitle', util.clean(b.lp_subtitle, 300));
   db.setSetting('lp_video_url', video);
   db.setSetting('lp_whatsapp', whatsapp);
-  db.setSetting('lp_testimonials', JSON.stringify(testimonials.filter((t) => t.name && t.text)));
+  db.setSetting('lp_testimonials', JSON.stringify(testimonials.filter((t) => t.video || t.name)));
+  db.setSetting('lp_hero_button', util.clean(b.lp_hero_button, 40) || before.lp_hero_button);
+  db.setSetting('lp_hero_overlay', overlay);
+  db.setSetting('lp_testimonial_format', b.lp_testimonial_format === 'horizontal' ? 'horizontal' : 'vertical');
   db.setSetting('privacy_contact_email', privacyEmail);
   db.setSetting('company_legal_name', util.clean(b.company_legal_name, 160) || before.company_legal_name);
   audit(req, 'settings.update', 'settings', null, { commission_cents: value, attribution_days: days });
   res.flash('ok', 'Configurações salvas.');
   res.redirect(303, '/admin/configuracoes');
+});
+
+/* Imagem do topo da landing: o navegador já envia a foto reduzida e em JPEG (ver public/js/app.js) */
+router.post('/configuracoes/imagem-topo', adminOnly, express.raw({ type: 'image/jpeg', limit: '8mb' }), (req, res) => {
+  const buf = req.body;
+  if (!Buffer.isBuffer(buf) || buf.length < 1000 || buf[0] !== 0xFF || buf[1] !== 0xD8 || buf[2] !== 0xFF) {
+    return res.status(400).json({ ok: false, message: 'Envie uma imagem JPG ou PNG.' });
+  }
+  fs.mkdirSync(config.uploadsDir, { recursive: true });
+  const name = `topo-${crypto.createHash('sha1').update(buf).digest('hex').slice(0, 12)}.jpg`;
+  fs.writeFileSync(path.join(config.uploadsDir, name), buf);
+  const old = db.getSetting('lp_hero_image');
+  db.setSetting('lp_hero_image', `/media/${name}`);
+  if (old && old !== `/media/${name}` && /^\/media\/[a-z0-9-]+\.jpg$/.test(old)) {
+    fs.rm(path.join(config.uploadsDir, old.slice(7)), { force: true }, () => {});
+  }
+  audit(req, 'settings.hero_image', 'settings', null, { size: buf.length });
+  res.json({ ok: true, url: `/media/${name}` });
+});
+
+router.post('/configuracoes/imagem-topo/remover', adminOnly, (req, res) => {
+  const old = db.getSetting('lp_hero_image');
+  db.setSetting('lp_hero_image', '');
+  if (old && /^\/media\/[a-z0-9-]+\.jpg$/.test(old)) fs.rm(path.join(config.uploadsDir, old.slice(7)), { force: true }, () => {});
+  audit(req, 'settings.hero_image_removed', 'settings', null, null);
+  res.json({ ok: true });
 });
 
 /* ------------------------------------------------------------------ Usuários internos */
