@@ -58,73 +58,103 @@
   });
 })();
 
-// Configurações › Landing page: imagem do topo (reduz no navegador e envia como JPEG) e prévia ao vivo
+// Configurações › Landing page: envio de foto e vídeos (com progresso) e prévia ao vivo do topo
 (function () {
   'use strict';
   var box = document.querySelector('[data-hero-upload]');
   if (!box) return;
   var csrf = box.dataset.csrf;
   var prev = document.getElementById('hero-prev');
-  var file = document.getElementById('hero-file');
-  var remove = document.getElementById('hero-remove');
+  var pImg = document.getElementById('prev-img');
+  var pVid = document.getElementById('prev-vid');
+  var pTag = document.getElementById('prev-tag');
   var status = document.getElementById('hero-status');
   var ov = document.getElementById('lp_hero_overlay');
   var ovVal = document.getElementById('ov-val');
   var head = document.getElementById('lp_headline');
-  var say = function (msg, bad) { status.textContent = msg; status.style.color = bad ? 'var(--c-red-700)' : ''; };
+  var ytInput = document.getElementById('lp_hero_youtube');
+  var say = function (el, msg, bad) { if (!el) return; el.textContent = msg; el.classList.toggle('bad', !!bad); };
 
   if (ov) ov.addEventListener('input', function () { prev.style.setProperty('--ov', ov.value / 100); ovVal.textContent = ov.value + '%'; });
-  if (head) head.addEventListener('input', function () { prev.querySelector('span').textContent = head.value; });
+  if (head) head.addEventListener('input', function () { prev.querySelector('.hero-prev-text').textContent = head.value; });
 
-  function draw(src, w, h) {
-    return new Promise(function (resolve, reject) {
-      var k = Math.min(1, 2400 / Math.max(w, h));
-      var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
-      var ctx = c.getContext('2d'); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(src, 0, 0, c.width, c.height);
-      c.toBlob(function (b) { b ? resolve(b) : reject(new Error('blob')); }, 'image/jpeg', 0.84);
-    });
+  function ytId(u) { var m = String(u || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/); return m ? m[1] : null; }
+  function type() { var r = box.querySelector('input[name=lp_hero_type]:checked'); return r ? r.value : 'imagem'; }
+
+  // mostra na prévia o fundo escolhido e só os campos daquele tipo
+  function render() {
+    var t = type();
+    box.querySelectorAll('[data-for]').forEach(function (el) { el.hidden = el.dataset.for !== t; });
+    var img = prev.dataset.image, video = prev.dataset.video, yt = ytId(ytInput && ytInput.value);
+    pVid.hidden = true; pVid.removeAttribute('src');
+    var src = img;
+    if (t === 'youtube' && !img && yt) src = 'https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg';
+    if (src) { pImg.src = src; pImg.hidden = false; } else { pImg.hidden = true; pImg.removeAttribute('src'); }
+    if (t === 'video' && video) { pVid.src = video; pVid.hidden = false; pVid.play && pVid.play().catch(function () {}); }
+    prev.classList.toggle('empty', !src && !(t === 'video' && video));
+    pTag.textContent = t === 'video' ? (video ? 'Vídeo enviado' : 'Envie um vídeo') : t === 'youtube' ? (yt ? 'Vídeo do YouTube' : 'Cole o link do YouTube') : (img ? '' : 'Fundo azul padrão');
   }
+  box.addEventListener('change', function (e) { if (e.target.name === 'lp_hero_type') render(); });
+  if (ytInput) ytInput.addEventListener('input', render);
 
   function shrink(f) {
-    if (window.createImageBitmap) {
-      return createImageBitmap(f).then(function (bmp) { return draw(bmp, bmp.width, bmp.height); });
-    }
-    return new Promise(function (resolve, reject) {
-      var url = URL.createObjectURL(f);
-      var img = new Image();
-      img.onload = function () {
-        var max = 2400, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
-        var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
-        var ctx = c.getContext('2d'); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(url);
-        c.toBlob(function (b) { b ? resolve(b) : reject(new Error('blob')); }, 'image/jpeg', 0.84);
-      };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('img')); };
-      img.src = url;
+    return createImageBitmap(f).then(function (bmp) {
+      var k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+      var c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      var ctx = c.getContext('2d'); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(bmp, 0, 0, c.width, c.height);
+      return new Promise(function (resolve, reject) { c.toBlob(function (b) { b ? resolve(b) : reject(new Error('blob')); }, 'image/jpeg', 0.84); });
     });
   }
 
-  file.addEventListener('change', function () {
-    var f = file.files && file.files[0];
-    if (!f) return;
-    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { say('Use uma imagem JPG, PNG ou WebP.', true); return; }
-    say('Enviando a imagem…');
-    shrink(f).then(function (blob) {
-      return fetch('/admin/configuracoes/imagem-topo', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'image/jpeg', 'X-CSRF-Token': csrf }, body: blob });
-    }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (j) {
-      if (!j.ok) throw new Error(j.message || 'erro');
-      prev.style.backgroundImage = "url('" + j.url + "')"; prev.classList.remove('empty');
-      remove.hidden = false; say('Imagem do topo atualizada.');
-    }).catch(function () { say('Não foi possível enviar a imagem. Tente outra foto ou atualize a página.', true); })
-      .then(function () { file.value = ''; });
+  function send(alvo, blob, ctype, onProgress) {
+    return new Promise(function (resolve, reject) {
+      var x = new XMLHttpRequest();
+      x.open('POST', '/admin/midia/' + alvo);
+      x.setRequestHeader('Content-Type', ctype);
+      x.setRequestHeader('X-CSRF-Token', csrf);
+      x.upload.onprogress = function (e) { if (e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100)); };
+      x.onload = function () { var j = {}; try { j = JSON.parse(x.responseText); } catch (e) { /* resposta vazia */ } j.ok ? resolve(j) : reject(new Error(j.message || (x.status === 413 ? 'Arquivo grande demais.' : 'Não foi possível enviar.'))); };
+      x.onerror = function () { reject(new Error('Falha de conexão. Tente de novo.')); };
+      x.send(blob);
+    });
+  }
+
+  document.querySelectorAll('input[type=file][data-upload]').forEach(function (input) {
+    input.addEventListener('change', function () {
+      var f = input.files && input.files[0];
+      if (!f) return;
+      var alvo = input.dataset.upload, fill = input.dataset.fill;
+      var st = fill ? document.querySelector('[data-status-for="' + fill + '"]') : status;
+      var isImg = alvo === 'topo-imagem';
+      if (isImg && !/^image\/(jpeg|png|webp)$/.test(f.type)) { say(st, 'Use uma foto JPG, PNG ou WebP.', true); input.value = ''; return; }
+      if (!isImg && !/^video\/(mp4|webm)$/.test(f.type)) { say(st, 'Use um vídeo MP4 ou WebM. Vídeos .mov do iPhone: exporte como MP4.', true); input.value = ''; return; }
+      if (!isImg && f.size > 60 * 1024 * 1024) { say(st, 'O vídeo tem ' + Math.round(f.size / 1048576) + ' MB. O máximo é 60 MB.', true); input.value = ''; return; }
+      say(st, isImg ? 'Preparando a foto…' : 'Enviando o vídeo… 0%');
+      var job = isImg ? shrink(f).then(function (b) { return send(alvo, b, 'image/jpeg', function (p) { say(st, 'Enviando a foto… ' + p + '%'); }); })
+                      : send(alvo, f, f.type, function (p) { say(st, 'Enviando o vídeo… ' + p + '%'); });
+      job.then(function (j) {
+        if (alvo === 'topo-imagem') { prev.dataset.image = j.url; say(st, 'Foto do topo atualizada.'); }
+        if (alvo === 'topo-video') { prev.dataset.video = j.url; say(st, 'Vídeo do topo enviado. Escolha "Vídeo enviado" e clique em Salvar configurações.'); }
+        if (fill) { document.getElementById(fill).value = j.url; say(st, 'Vídeo enviado. Clique em Salvar configurações para publicar.'); }
+        var rm = document.querySelector('[data-remove="' + alvo + '"]'); if (rm) rm.hidden = false;
+        render();
+      }).catch(function (err) { say(st, err.message || 'Não foi possível enviar.', true); })
+        .then(function () { input.value = ''; });
+    });
   });
 
-  remove.addEventListener('click', function () {
-    if (!window.confirm('Remover a imagem do topo?')) return;
-    fetch('/admin/configuracoes/imagem-topo/remover', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrf } })
-      .then(function (r) { return r.json(); }).then(function (j) {
-        if (!j.ok) throw new Error();
-        prev.style.backgroundImage = ''; prev.classList.add('empty'); remove.hidden = true; say('Imagem removida. O topo usa o fundo azul padrão.');
-      }).catch(function () { say('Não foi possível remover. Atualize a página e tente de novo.', true); });
+  document.querySelectorAll('[data-remove]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var alvo = btn.dataset.remove;
+      if (!window.confirm(alvo === 'topo-imagem' ? 'Remover a foto do topo?' : 'Remover o vídeo do topo?')) return;
+      fetch('/admin/midia/' + alvo + '/remover', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrf } })
+        .then(function (r) { return r.json(); }).then(function (j) {
+          if (!j.ok) throw new Error();
+          if (alvo === 'topo-imagem') prev.dataset.image = ''; else prev.dataset.video = '';
+          btn.hidden = true; say(status, alvo === 'topo-imagem' ? 'Foto removida.' : 'Vídeo removido.'); render();
+        }).catch(function () { say(status, 'Não foi possível remover. Atualize a página e tente de novo.', true); });
+    });
   });
+
+  render();
 })();

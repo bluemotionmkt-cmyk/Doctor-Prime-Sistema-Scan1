@@ -19,6 +19,7 @@ const express = require('express');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const config = require('./config');
+const media = require('./services/media');
 const db = require('./db');
 const auth = require('./auth');
 const util = require('./util');
@@ -100,8 +101,9 @@ function createApp() {
 
   // Imagens enviadas pelo painel (ex.: foto do topo da landing). Nome com hash: cache longo.
   app.get('/media/:name', (req, res, next) => {
-    if (!/^[a-z0-9-]{1,60}\.jpg$/.test(req.params.name)) return next();
-    res.sendFile(path.join(config.uploadsDir, req.params.name), { maxAge: '365d', immutable: true }, (err) => { if (err) next(); });
+    if (!media.NAME_RE.test(req.params.name)) return next();
+    // sendFile responde a pedidos parciais (Range): o vídeo começa a tocar sem baixar o arquivo inteiro
+    res.sendFile(path.join(config.uploadsDir, req.params.name), { maxAge: '365d', immutable: true }, (err) => { if (err && !res.headersSent) next(); });
   });
   app.use('/', require('./routes/public'));
   app.use('/admin', require('./routes/admin'));

@@ -399,3 +399,53 @@ test('parceiro desativado perde o acesso imediatamente', async () => {
   const again = await login('padaria@teste.com.br', 'PadariaNova2026');
   assert.equal(again.r.status, 401);
 });
+
+test('landing: foto e vídeo do topo enviados pelo painel', async () => {
+  const conta = await req(ctx.admin, 'GET', '/admin/configuracoes');
+  const csrf = csrfOf(conta.text);
+  const up = async (alvo, buf, type, token = csrf) => {
+    const res = await fetch(`${BASE}/admin/midia/${alvo}`, { method: 'POST', headers: { cookie: ctx.admin.header(), 'content-type': type, 'x-csrf-token': token }, body: buf });
+    return { status: res.status, json: await res.json().catch(() => ({})) };
+  };
+  // sem token de segurança: recusado
+  const semToken = await up('topo-imagem', Buffer.alloc(2000, 1), 'image/jpeg', 'x');
+  assert.equal(semToken.status, 403);
+  // arquivo que não é imagem: recusado
+  const falso = await up('topo-imagem', Buffer.alloc(2000, 1), 'image/jpeg');
+  assert.equal(falso.status, 400);
+  const jpg = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(3000, 7)]);
+  const foto = await up('topo-imagem', jpg, 'image/jpeg');
+  assert.equal(foto.status, 200);
+  assert.match(foto.json.url, /^\/media\/topo-[0-9a-f]{12}\.jpg$/);
+  // vídeo MP4 (cabeçalho ftyp) para o topo
+  const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 0x20]), Buffer.from('ftypisom'), Buffer.alloc(5000, 3)]);
+  const video = await up('topo-video', mp4, 'video/mp4');
+  assert.equal(video.status, 200);
+  assert.match(video.json.url, /^\/media\/topo-video-[0-9a-f]{12}\.mp4$/);
+  // o arquivo é servido, inclusive em partes (o vídeo começa a tocar sem baixar tudo)
+  const parte = await fetch(BASE + video.json.url, { headers: { range: 'bytes=0-99' } });
+  assert.equal(parte.status, 206);
+  // escolhe o vídeo como fundo e confere a landing
+  const form = {
+    _csrf: csrf, attribution_days: '30', attribution_model: 'primeiro', commission_value: '45,00', dedupe_days: '30',
+    lp_headline: 'Frase de teste do topo', lp_hero_button: 'Ver vídeo', lp_hero_overlay: '60', lp_hero_type: 'video', lp_hero_youtube: '',
+    lp_video_url: '', lp_whatsapp: '', lp_subtitle: 'Frase depois do vídeo', lp_testimonial_format: 'vertical',
+    t0_name: 'Ana', t0_role: 'Piracicaba', t0_video: 'https://youtube.com/shorts/aqz-KE-bpKQ', company_legal_name: 'Doctor Prime', privacy_contact_email: '',
+  };
+  const salvo = await req(ctx.admin, 'POST', '/admin/configuracoes', { form });
+  assert.equal(salvo.status, 303);
+  const lp = await req(jar(), 'GET', '/');
+  assert.match(lp.text, /class="hero-vid" src="\/media\/topo-video-[0-9a-f]{12}\.mp4"/);
+  assert.match(lp.text, /class="hero-poster" src="\/media\/topo-[0-9a-f]{12}\.jpg"/);
+  assert.match(lp.text, /Frase de teste do topo/);
+  assert.equal((lp.text.match(/class="dep reveal"/g) || []).length, 3, 'sempre 3 depoimentos');
+  assert.match(lp.text, /i\.ytimg\.com\/vi\/aqz-KE-bpKQ/);
+  // YouTube como fundo exige link válido
+  const ruim = await req(ctx.admin, 'POST', '/admin/configuracoes', { form: { ...form, lp_hero_type: 'youtube', lp_hero_youtube: 'https://exemplo.com/x' } });
+  assert.equal(ruim.status, 422);
+  const ok = await req(ctx.admin, 'POST', '/admin/configuracoes', { form: { ...form, lp_hero_type: 'youtube', lp_hero_youtube: 'https://youtu.be/dQw4w9WgXcQ' } });
+  assert.equal(ok.status, 303);
+  const lp2 = await req(jar(), 'GET', '/');
+  assert.match(lp2.text, /class="hero-yt" data-yt="dQw4w9WgXcQ"/);
+  for (const u of [foto.json.url, video.json.url]) fs.rmSync(path.join(path.dirname(DB_FILE), 'uploads', u.slice(7)), { force: true });
+});

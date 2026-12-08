@@ -9,5 +9,5 @@
 <% } else if (v && v.type === 'video') { %>
   <video src="<%= v.src %>" controls playsinline preload="metadata"></video>
 <% } else { %>
-  <div class="video-placeholder"><div><%- icon('play', 40) %><strong><%= placeholder %></strong><span class="small">Cadastre o link em Configurações › Landing page.</span></div></div>
+  <div class="video-placeholder"><div><span class="vp-icon"><%- icon('play', 34) %></span><strong>Vídeo em breve</strong><% if (demo) { %><span class="small"><%= placeholder %>: cadastre o link em Configurações › Landing page.</span><% } %></div></div>
 <% } %>

@@ -138,3 +138,100 @@
     });
   });
 })();
+
+// Entrada suave das seções ao rolar a página
+(function () {
+  'use strict';
+  var els = document.querySelectorAll('.reveal');
+  if (!els.length || !('IntersectionObserver' in window)) return;
+  document.documentElement.classList.add('js');
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+  Array.prototype.forEach.call(els, function (el) { io.observe(el); });
+})();
+
+// Topo: vídeo de fundo (enviado ou do YouTube) e leve efeito de profundidade ao rolar
+(function () {
+  'use strict';
+  var hero = document.querySelector('.hero2');
+  if (!hero) return;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // capa do YouTube sem versão em alta resolução: usa a menor
+  var poster = hero.querySelector('.hero-poster[data-fallback]');
+  if (poster) {
+    var fb = function () { if (poster.src !== poster.dataset.fallback) poster.src = poster.dataset.fallback; };
+    poster.addEventListener('load', function () { if (poster.naturalWidth && poster.naturalWidth <= 120) fb(); });
+    poster.addEventListener('error', fb);
+  }
+
+  // vídeo enviado pelo painel: aparece por cima da foto quando começa a tocar
+  var vid = hero.querySelector('.hero-vid');
+  if (vid) {
+    if (reduce) {
+      vid.removeAttribute('autoplay'); vid.pause();
+      if (!hero.querySelector('.hero-poster')) vid.classList.add('on');
+    } else {
+      vid.addEventListener('playing', function () { vid.classList.add('on'); });
+      var p = vid.play && vid.play();
+      if (p && p.catch) p.catch(function () { /* navegador bloqueou: fica a foto */ });
+    }
+  }
+
+  // vídeo do YouTube como fundo: sem som, em repetição, sem controles, só aparece quando está tocando
+  var box = hero.querySelector('.hero-yt');
+  if (box && !reduce) {
+    var id = box.dataset.yt;
+    var f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&controls=0&loop=1&playlist=' + id +
+      '&playsinline=1&modestbranding=1&rel=0&iv_load_policy=3&disablekb=1&fs=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
+    f.title = 'Vídeo de fundo';
+    f.tabIndex = -1;
+    f.setAttribute('aria-hidden', 'true');
+    f.setAttribute('allow', 'autoplay; encrypted-media');
+    f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    // cobre todo o topo e corta as bordas, onde o YouTube mostraria título e logotipo
+    var size = function () {
+      var w = hero.clientWidth, h = hero.clientHeight, k = 1.3, iw, ih;
+      if (w / h > 16 / 9) { iw = w * k; ih = iw * 9 / 16; } else { ih = h * k; iw = ih * 16 / 9; }
+      f.style.width = Math.ceil(iw) + 'px'; f.style.height = Math.ceil(ih) + 'px';
+    };
+    size(); window.addEventListener('resize', size);
+    box.appendChild(f);
+
+    var talk = function (msg) { try { f.contentWindow.postMessage(JSON.stringify(msg), '*'); } catch (e) { /* ainda carregando */ } };
+    var heard = false, tries = 0;
+    var listen = function () {
+      if (heard || tries++ > 20) return;
+      talk({ event: 'listening', id: 'dp-topo', channel: 'widget' });
+      setTimeout(listen, 400);
+    };
+    f.addEventListener('load', listen);
+    window.addEventListener('message', function (e) {
+      if (e.source !== f.contentWindow) return;
+      var d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (err) { return; }
+      if (!d || !d.event) return;
+      heard = true;
+      var state = d.event === 'onStateChange' ? d.info : (d.event === 'infoDelivery' && d.info && typeof d.info.playerState === 'number' ? d.info.playerState : null);
+      if (d.event === 'onReady') talk({ event: 'command', func: 'mute', args: [] });
+      if (state === 1) setTimeout(function () { box.classList.add('on'); }, 400);
+      if (state === 2) box.classList.remove('on');
+    });
+  }
+
+  // profundidade: o fundo desce mais devagar que o conteúdo e o texto some aos poucos
+  if (!reduce) {
+    var ticking = false;
+    var update = function () {
+      var h = hero.offsetHeight || 1;
+      var p = Math.min(1, Math.max(0, window.scrollY / h));
+      hero.style.setProperty('--p', p.toFixed(3));
+      ticking = false;
+    };
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    update();
+  }
+})();

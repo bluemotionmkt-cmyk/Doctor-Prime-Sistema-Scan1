@@ -11,6 +11,7 @@ const partners = require('../services/partners');
 const leads = require('../services/leads');
 const commissions = require('../services/commissions');
 const stats = require('../services/stats');
+const media = require('../services/media');
 
 const router = express.Router();
 const { requireRole, verifyCsrf, audit } = auth;
@@ -420,6 +421,11 @@ router.get('/relatorios/periodo.csv', (req, res) => {
 });
 
 /* ------------------------------------------------------------------ Configurações */
+function youtubeId(url) {
+  const m = String(url || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);
+  return m ? m[1] : null;
+}
+
 router.get('/configuracoes', adminOnly, (req, res) => {
   const settings = db.getSettings();
   let testimonials = [];
@@ -453,11 +459,16 @@ router.post('/configuracoes', adminOnly, (req, res) => {
   testimonials.forEach((t, i) => {
     if (t.video && !/^(https:\/\/|\/)[^\s]+$/i.test(t.video)) errors[`t${i}_video`] = 'Use um link do YouTube, Vimeo ou de um arquivo .mp4 (https://).';
   });
+  const heroType = ['imagem', 'video', 'youtube'].includes(b.lp_hero_type) ? b.lp_hero_type : 'imagem';
+  const heroYoutube = util.clean(b.lp_hero_youtube, 300);
+  if (heroYoutube && !youtubeId(heroYoutube)) errors.lp_hero_youtube = 'Use um link do YouTube, por exemplo https://youtu.be/…';
+  if (heroType === 'youtube' && !heroYoutube) errors.lp_hero_youtube = 'Cole o link do vídeo do YouTube para usar esta opção.';
+  if (heroType === 'video' && !db.getSetting('lp_hero_video')) errors.lp_hero_type = 'Envie um vídeo antes de escolher esta opção.';
   const overlay = Number(b.lp_hero_overlay);
   if (!Number.isInteger(overlay) || overlay < 0 || overlay > 90) errors.lp_hero_overlay = 'Use um número de 0 a 90.';
 
   if (Object.keys(errors).length) {
-    const settings = { ...db.getSettings(), ...b };
+    const settings = { ...db.getSettings(), ...b, lp_hero_type: heroType };
     return res.status(422).render('admin/settings', { title: 'Configurações', settings, testimonials, errors });
   }
 
@@ -471,10 +482,14 @@ router.post('/configuracoes', adminOnly, (req, res) => {
   db.setSetting('lp_subtitle', util.clean(b.lp_subtitle, 300));
   db.setSetting('lp_video_url', video);
   db.setSetting('lp_whatsapp', whatsapp);
-  db.setSetting('lp_testimonials', JSON.stringify(testimonials.filter((t) => t.video || t.name)));
+  // guarda os 3 espaços na ordem do painel (um espaço vazio continua vazio na página)
+  db.setSetting('lp_testimonials', JSON.stringify(testimonials));
   db.setSetting('lp_hero_button', util.clean(b.lp_hero_button, 40) || before.lp_hero_button);
   db.setSetting('lp_hero_overlay', overlay);
   db.setSetting('lp_testimonial_format', b.lp_testimonial_format === 'horizontal' ? 'horizontal' : 'vertical');
+  db.setSetting('lp_hero_type', heroType);
+  db.setSetting('lp_hero_youtube', heroYoutube);
+  media.cleanup(db.getSettings());
   db.setSetting('privacy_contact_email', privacyEmail);
   db.setSetting('company_legal_name', util.clean(b.company_legal_name, 160) || before.company_legal_name);
   audit(req, 'settings.update', 'settings', null, { commission_cents: value, attribution_days: days });
@@ -482,29 +497,37 @@ router.post('/configuracoes', adminOnly, (req, res) => {
   res.redirect(303, '/admin/configuracoes');
 });
 
-/* Imagem do topo da landing: o navegador já envia a foto reduzida e em JPEG (ver public/js/app.js) */
-router.post('/configuracoes/imagem-topo', adminOnly, express.raw({ type: 'image/jpeg', limit: '8mb' }), (req, res) => {
-  const buf = req.body;
-  if (!Buffer.isBuffer(buf) || buf.length < 1000 || buf[0] !== 0xFF || buf[1] !== 0xD8 || buf[2] !== 0xFF) {
-    return res.status(400).json({ ok: false, message: 'Envie uma imagem JPG ou PNG.' });
+/* Imagens e vídeos da landing (o navegador já reduz as fotos e envia em JPEG; ver public/js/app.js) */
+const MEDIA_TARGETS = {
+  'topo-imagem': { kinds: ['jpg'], setting: 'lp_hero_image', prefix: 'topo' },
+  'topo-video': { kinds: ['mp4', 'webm'], setting: 'lp_hero_video', prefix: 'topo-video' },
+  video: { kinds: ['mp4', 'webm'], setting: null, prefix: 'video' },
+};
+router.post('/midia/:alvo', adminOnly, express.raw({ type: ['image/jpeg', 'video/mp4', 'video/webm'], limit: '62mb' }), (req, res) => {
+  const target = MEDIA_TARGETS[req.params.alvo];
+  if (!target) return res.status(404).json({ ok: false, message: 'Destino inválido.' });
+  const kind = media.kindOf(req.body);
+  if (!kind || !target.kinds.includes(kind)) {
+    return res.status(400).json({ ok: false, message: target.kinds.includes('jpg') ? 'Envie uma foto JPG, PNG ou WebP.' : 'Envie um vídeo MP4 ou WebM.' });
   }
-  fs.mkdirSync(config.uploadsDir, { recursive: true });
-  const name = `topo-${crypto.createHash('sha1').update(buf).digest('hex').slice(0, 12)}.jpg`;
-  fs.writeFileSync(path.join(config.uploadsDir, name), buf);
-  const old = db.getSetting('lp_hero_image');
-  db.setSetting('lp_hero_image', `/media/${name}`);
-  if (old && old !== `/media/${name}` && /^\/media\/[a-z0-9-]+\.jpg$/.test(old)) {
-    fs.rm(path.join(config.uploadsDir, old.slice(7)), { force: true }, () => {});
+  const saved = media.save(req.body, target.prefix);
+  if (saved.error) return res.status(400).json({ ok: false, message: saved.error });
+  if (target.setting) {
+    const old = db.getSetting(target.setting);
+    db.setSetting(target.setting, saved.url);
+    if (old && old !== saved.url) media.remove(old);
   }
-  audit(req, 'settings.hero_image', 'settings', null, { size: buf.length });
-  res.json({ ok: true, url: `/media/${name}` });
+  audit(req, 'settings.media_upload', 'settings', null, { alvo: req.params.alvo, size: saved.size });
+  res.json({ ok: true, url: saved.url });
 });
 
-router.post('/configuracoes/imagem-topo/remover', adminOnly, (req, res) => {
-  const old = db.getSetting('lp_hero_image');
-  db.setSetting('lp_hero_image', '');
-  if (old && /^\/media\/[a-z0-9-]+\.jpg$/.test(old)) fs.rm(path.join(config.uploadsDir, old.slice(7)), { force: true }, () => {});
-  audit(req, 'settings.hero_image_removed', 'settings', null, null);
+router.post('/midia/:alvo/remover', adminOnly, (req, res) => {
+  const target = MEDIA_TARGETS[req.params.alvo];
+  if (!target || !target.setting) return res.status(404).json({ ok: false });
+  const old = db.getSetting(target.setting);
+  db.setSetting(target.setting, '');
+  media.remove(old);
+  audit(req, 'settings.media_removed', 'settings', null, { alvo: req.params.alvo });
   res.json({ ok: true });
 });
 

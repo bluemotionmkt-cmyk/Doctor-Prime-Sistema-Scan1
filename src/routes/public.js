@@ -36,18 +36,32 @@ function videoEmbed(url) {
   return null;
 }
 
+// Fundo do topo: foto, vídeo enviado ou vídeo do YouTube tocando sozinho (sem som, em repetição, sem o player)
+function heroData(settings) {
+  const image = /^\/media\/[a-z0-9-]+\.jpg$/.test(settings.lp_hero_image || '') ? settings.lp_hero_image : '';
+  const video = /^\/media\/[a-z0-9-]+\.(mp4|webm)$/.test(settings.lp_hero_video || '') ? settings.lp_hero_video : '';
+  const yt = videoEmbed(settings.lp_hero_youtube);
+  let type = settings.lp_hero_type || 'imagem';
+  if (type === 'video' && !video) type = 'imagem';
+  if (type === 'youtube' && !(yt && yt.yt)) type = 'imagem';
+  const poster = image || (type === 'youtube' ? yt.thumb : '');
+  return { type, image, video, poster, posterSmall: !image && type === 'youtube' ? yt.thumbSmall : '', yt: type === 'youtube' ? yt.yt : '' };
+}
+
 function landingData(settings) {
-  let testimonials = [];
-  try { testimonials = JSON.parse(settings.lp_testimonials || '[]'); } catch { testimonials = []; }
-  // Depoimentos em vídeo: só aparecem os que têm vídeo (no modo demonstração, mostra o espaço reservado)
-  const demo = settings.demo_mode === '1';
-  testimonials = testimonials.filter((t) => t && (t.video || (demo && t.name))).slice(0, 3)
-    .map((t) => ({ name: t.name || '', role: t.role || '', embed: videoEmbed(t.video) }));
+  let list = [];
+  try { list = JSON.parse(settings.lp_testimonials || '[]'); } catch { list = []; }
+  if (!Array.isArray(list)) list = [];
+  // Sempre 3 depoimentos em vídeo; espaço sem link mostra "Vídeo em breve"
+  const testimonials = [0, 1, 2].map((i) => {
+    const t = list[i] || {};
+    return { name: t.name || '', role: t.role || '', embed: videoEmbed(t.video) };
+  });
   const overlay = Math.min(90, Math.max(0, Number(settings.lp_hero_overlay) || 0));
   return {
     settings,
     testimonials,
-    heroImage: /^\/media\/[a-z0-9-]+\.jpg$/.test(settings.lp_hero_image || '') ? settings.lp_hero_image : '',
+    hero: heroData(settings),
     heroOverlay: (overlay / 100).toFixed(2),
     vertical: settings.lp_testimonial_format !== 'horizontal',
     video: videoEmbed(settings.lp_video_url),
