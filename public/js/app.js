@@ -92,6 +92,19 @@
     if (dlg) dlg.addEventListener('close', function () { chk.checked = false; sync(); });
   });
 
+  // Aba Danger: o botão só libera com a palavra certa e a senha preenchidas
+  var resetWord = document.getElementById('reset-word');
+  if (resetWord) {
+    var resetPass = document.getElementById('reset-pass');
+    var resetBtn = document.getElementById('reset-btn');
+    var check = function () {
+      resetBtn.disabled = resetWord.value.trim().toUpperCase() !== resetWord.dataset.expect || !resetPass.value;
+    };
+    resetWord.addEventListener('input', check);
+    resetPass.addEventListener('input', check);
+    resetWord.addEventListener('paste', function (e) { e.preventDefault(); });
+  }
+
   // Copiar credenciais
   document.querySelectorAll('[data-copy]').forEach(function (btn) {
     btn.addEventListener('click', function () {

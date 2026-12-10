@@ -224,3 +224,18 @@ details.more[open] summary { border-bottom: 1px solid #EBF0F5; margin-bottom: 1r
 .dlg-opt span { color: var(--c-muted); font-size: .92rem; line-height: 1.45; }
 .dlg-opt strong { display: block; color: var(--c-navy-900); margin-bottom: .15rem; }
 .dlg .field[hidden] { display: none; }
+
+/* Abas das configurações e zona de perigo */
+.tabs { display: flex; gap: .3rem; border-bottom: 1px solid var(--c-line); margin-bottom: 1.4rem; }
+.tabs a { padding: .65rem 1.1rem; font-weight: 600; color: var(--c-muted); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.tabs a:hover { color: var(--c-navy-900); }
+.tabs a[aria-current=page] { color: var(--c-navy-900); border-bottom-color: var(--c-navy-800); }
+.tabs a.tab-danger { color: var(--c-red-700); }
+.tabs a.tab-danger[aria-current=page] { border-bottom-color: var(--c-red); }
+.danger-zone { border: 1px solid #F0C3C5; border-top: 6px solid var(--c-red); }
+.danger-alert { background: var(--c-red-50); border-left: 4px solid var(--c-red); color: #7d1218; padding: 1rem 1.2rem; border-radius: var(--r-s); margin-bottom: 1.4rem; line-height: 1.5; }
+.danger-alert strong { display: block; font-size: 1.05rem; margin-bottom: .35rem; }
+.danger-alert p { margin: .4rem 0; }
+.danger-alert ul { margin: .3rem 0 .5rem 1.2rem; padding: 0; }
+.danger-form { max-width: 460px; }
+.danger-word { font-family: ui-monospace, Menlo, Consolas, monospace; background: var(--c-navy-900); color: #fff; padding: .15em .5em; border-radius: 4px; letter-spacing: .04em; user-select: all; }

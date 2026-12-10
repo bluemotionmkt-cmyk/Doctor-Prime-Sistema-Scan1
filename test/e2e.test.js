@@ -504,3 +504,35 @@ test('exclusão em massa de leads e parceiros, e zerar leads com senha', async (
   assert.equal(conn.prepare('SELECT COUNT(*) AS n FROM partners').get().n, 0);
   assert.equal(conn.prepare('SELECT COUNT(*) AS n FROM qr_codes').get().n, 0);
 });
+
+test('aba Danger: resetar todos os dados exige palavra e senha', async () => {
+  const conn = db.get();
+  const t = new Date().toISOString();
+  conn.prepare(`INSERT INTO partners (name, status, created_at, updated_at) VALUES ('Parceiro Para Reset', 'ativo', ?, ?)`).run(t, t);
+  db.setSetting('lp_headline', 'Título alterado antes do reset');
+  const page = await req(ctx.admin, 'GET', '/admin/configuracoes?aba=danger');
+  assert.match(page.text, /Atenção: esta ação apaga permanentemente todos os dados do sistema/);
+  const csrf = csrfOf(page.text);
+  const word = page.text.match(/data-expect="([A-Z]+-\d{3})"/)[1];
+  const token = page.text.match(/name="token" value="([^"]+)"/)[1];
+  const partnersCount = () => conn.prepare('SELECT COUNT(*) AS n FROM partners').get().n;
+  // palavra errada
+  await req(ctx.admin, 'POST', '/admin/configuracoes/resetar', { form: { _csrf: csrf, token, word: 'ERRADA-000', password: process.env.ADMIN_PASSWORD } });
+  assert.equal(partnersCount(), 1);
+  // senha errada
+  await req(ctx.admin, 'POST', '/admin/configuracoes/resetar', { form: { _csrf: csrf, token, word, password: 'errada-123456' } });
+  assert.equal(partnersCount(), 1);
+  // token adulterado
+  await req(ctx.admin, 'POST', '/admin/configuracoes/resetar', { form: { _csrf: csrf, token: token.replace(/.$/, 'x'), word, password: process.env.ADMIN_PASSWORD } });
+  assert.equal(partnersCount(), 1);
+  // tudo certo (minúsculas também valem)
+  const ok = await req(ctx.admin, 'POST', '/admin/configuracoes/resetar', { form: { _csrf: csrf, token, word: word.toLowerCase(), password: process.env.ADMIN_PASSWORD } });
+  assert.equal(ok.status, 303);
+  assert.equal(partnersCount(), 0);
+  assert.equal(conn.prepare('SELECT COUNT(*) AS n FROM users').get().n, 1);
+  assert.equal(db.getSetting('lp_headline'), db.DEFAULT_SETTINGS.lp_headline);
+  // o administrador continua logado
+  const after = await req(ctx.admin, 'GET', '/admin/configuracoes?aba=danger');
+  assert.equal(after.status, 200);
+  assert.match(after.text, /Todos os dados foram apagados/);
+});

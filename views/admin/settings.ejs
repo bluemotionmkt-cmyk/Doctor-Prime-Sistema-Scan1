@@ -3,6 +3,12 @@
    const commissionValue = s.commission_value !== undefined ? s.commission_value : (Number(s.commission_cents) / 100).toFixed(2).replace('.', ',');
    const err = (k) => e[k] ? `<span class="field-error">${e[k]}</span>` : ''; %>
 <header class="main-head"><div><h1>Configurações</h1></div></header>
+<% const aba = locals.tab || 'geral'; %>
+<nav class="tabs" aria-label="Seções das configurações">
+  <a href="/admin/configuracoes" <%- aba === 'geral' ? 'aria-current="page"' : '' %>>Geral</a>
+  <a class="tab-danger" href="/admin/configuracoes?aba=danger" <%- aba === 'danger' ? 'aria-current="page"' : '' %>>Danger</a>
+</nav>
+<% if (aba !== 'danger') { %>
 <% if (Object.keys(e).length) { %><div class="flash flash-erro" role="alert">Confira os campos destacados.</div><% } %>
 
 <div class="notice info"><strong>Endereço dos QR Codes:</strong> <%= baseUrl %>/p/… &nbsp;Definido na variável de ambiente PUBLIC_BASE_URL. Confirme o domínio definitivo antes de mandar os totens para a gráfica: QR Codes impressos não podem ser alterados.</div>
@@ -173,4 +179,37 @@
 
   <button class="btn" type="submit">Salvar configurações</button>
 </form>
+<% } else { %>
+<section class="panel danger-zone">
+  <div class="panel-head"><h2>Resetar o sistema</h2></div>
+  <div class="panel-body">
+    <div class="danger-alert" role="alert">
+      <strong>Atenção: esta ação apaga permanentemente todos os dados do sistema.</strong>
+      <p>Não dá para desfazer e não existe lixeira. Serão apagados:</p>
+      <ul>
+        <li>todos os leads, com histórico, conversões e comissões;</li>
+        <li>todos os parceiros, QR Codes, acessos registrados e pagamentos;</li>
+        <li>todos os usuários, menos a sua conta;</li>
+        <li>as configurações e a landing page, com fotos e vídeos enviados;</li>
+        <li>o registro de auditoria.</li>
+      </ul>
+      <p>Os totens já impressos deixam de funcionar. Se quiser guardar uma cópia, exporte antes os CSVs de Leads e Parceiros.</p>
+    </div>
+    <form method="post" action="/admin/configuracoes/resetar" class="danger-form" autocomplete="off">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="token" value="<%= challenge.token %>">
+      <div class="field">
+        <label for="reset-word">Para confirmar, digite a palavra <code class="danger-word"><%= challenge.word %></code></label>
+        <input id="reset-word" name="word" type="text" required spellcheck="false" autocapitalize="characters" data-expect="<%= challenge.word %>">
+        <span class="help">A palavra muda cada vez que esta aba é aberta e vale por 15 minutos.</span>
+      </div>
+      <div class="field">
+        <label for="reset-pass">Sua senha</label>
+        <input id="reset-pass" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-red" type="submit" id="reset-btn" disabled data-confirm="Última confirmação: apagar permanentemente TODOS os dados do sistema?">Apagar todos os dados permanentemente</button>
+    </form>
+  </div>
+</section>
+<% } %>
 <%- include('../partials/admin-bottom') %>

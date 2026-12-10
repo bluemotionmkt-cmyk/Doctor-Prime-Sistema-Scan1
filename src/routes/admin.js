@@ -13,6 +13,7 @@ const leads = require('../services/leads');
 const commissions = require('../services/commissions');
 const stats = require('../services/stats');
 const media = require('../services/media');
+const reset = require('../services/reset');
 
 const router = express.Router();
 const { requireRole, verifyCsrf, audit } = auth;
@@ -495,7 +496,34 @@ router.get('/configuracoes', adminOnly, (req, res) => {
   try { testimonials = JSON.parse(settings.lp_testimonials || '[]'); } catch { testimonials = []; }
   testimonials = testimonials.slice(0, 3).map((t) => ({ name: t.name || '', role: t.role || '', video: t.video || '' }));
   while (testimonials.length < 3) testimonials.push({ name: '', role: '', video: '' });
-  res.render('admin/settings', { title: 'Configurações', settings, testimonials, errors: {} });
+  const tab = req.query.aba === 'danger' ? 'danger' : 'geral';
+  res.render('admin/settings', {
+    title: 'Configurações', settings, testimonials, errors: {}, tab, challenge: tab === 'danger' ? reset.challenge(req.user.id) : null,
+  });
+});
+
+// Aba Danger: apaga todos os dados do sistema. Exige senha e a palavra mostrada na tela.
+router.post('/configuracoes/resetar', adminOnly, (req, res) => {
+  const back = '/admin/configuracoes?aba=danger';
+  const problem = reset.checkChallenge(req.body.token, req.body.word, req.user.id);
+  if (problem === 'expired') {
+    res.flash('erro', 'A confirmação expirou. Uma nova palavra foi gerada: digite-a e tente de novo. Nada foi apagado.');
+    return res.redirect(303, back);
+  }
+  if (problem === 'word') {
+    audit(req, 'system.reset_denied', 'system', null, { reason: 'palavra' });
+    res.flash('erro', 'A palavra de confirmação não confere. Nada foi apagado.');
+    return res.redirect(303, back);
+  }
+  if (!passwordOk(req)) {
+    audit(req, 'system.reset_denied', 'system', null, { reason: 'senha' });
+    res.flash('erro', 'Senha incorreta. Nada foi apagado.');
+    return res.redirect(303, back);
+  }
+  const counts = reset.resetAll(req.user.id);
+  audit(req, 'system.reset', 'system', null, counts);
+  res.flash('ok', 'Todos os dados foram apagados. O sistema voltou ao estado inicial, e só a sua conta de administrador continua.');
+  res.redirect(303, back);
 });
 
 router.post('/configuracoes', adminOnly, (req, res) => {
