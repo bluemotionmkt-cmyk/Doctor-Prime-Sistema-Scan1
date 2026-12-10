@@ -196,6 +196,8 @@ const DEFAULT_SETTINGS = {
   lp_hero_overlay: '55',
   lp_hero_button: 'Conheça a Doctor Prime',
   lp_testimonial_format: 'vertical',
+  lp_dep_eyebrow: 'Depoimentos',
+  lp_dep_title: 'Quem já é cliente',
   lp_whatsapp: '',
   lp_testimonials: '[]',
   lead_webhook_url: '',

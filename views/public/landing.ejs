@@ -55,8 +55,8 @@
   <section class="lp-dep" id="depoimentos" aria-labelledby="t-dep">
     <div class="wrap">
       <header class="lp-head reveal">
-        <p class="eyebrow">Depoimentos</p>
-        <h2 class="title" id="t-dep">Quem já é cliente</h2>
+        <% if (settings.lp_dep_eyebrow) { %><p class="eyebrow"><%= settings.lp_dep_eyebrow %></p><% } %>
+        <h2 class="title" id="t-dep"><%= settings.lp_dep_title || 'Quem já é cliente' %></h2>
       </header>
       <div class="dep-grid<%= vertical ? ' is-vertical' : '' %>">
         <% testimonials.forEach((t, i) => { %>

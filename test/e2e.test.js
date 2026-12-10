@@ -429,7 +429,7 @@ test('landing: foto e vídeo do topo enviados pelo painel', async () => {
   const form = {
     _csrf: csrf, attribution_days: '30', attribution_model: 'primeiro', commission_value: '45,00', dedupe_days: '30',
     lp_headline: 'Frase de teste do topo', lp_hero_button: 'Ver vídeo', lp_hero_overlay: '60', lp_hero_type: 'video', lp_hero_youtube: '',
-    lp_video_url: '', lp_whatsapp: '', lp_subtitle: 'Frase depois do vídeo', lp_testimonial_format: 'vertical',
+    lp_video_url: '', lp_whatsapp: '', lp_subtitle: 'Frase depois do vídeo', lp_testimonial_format: 'vertical', lp_dep_eyebrow: 'Quem recomenda', lp_dep_title: 'Clientes que confiam',
     t0_name: 'Ana', t0_role: 'Piracicaba', t0_video: 'https://youtube.com/shorts/aqz-KE-bpKQ', company_legal_name: 'Doctor Prime', privacy_contact_email: '',
   };
   const salvo = await req(ctx.admin, 'POST', '/admin/configuracoes', { form });
@@ -438,6 +438,8 @@ test('landing: foto e vídeo do topo enviados pelo painel', async () => {
   assert.match(lp.text, /class="hero-vid" src="\/media\/topo-video-[0-9a-f]{12}\.mp4"/);
   assert.match(lp.text, /class="hero-poster" src="\/media\/topo-[0-9a-f]{12}\.jpg"/);
   assert.match(lp.text, /Frase de teste do topo/);
+  assert.match(lp.text, /<p class="eyebrow">Quem recomenda<\/p>/);
+  assert.match(lp.text, /id="t-dep">Clientes que confiam</);
   assert.equal((lp.text.match(/class="dep reveal"/g) || []).length, 3, 'sempre 3 depoimentos');
   assert.match(lp.text, /i\.ytimg\.com\/vi\/aqz-KE-bpKQ/);
   // YouTube como fundo exige link válido

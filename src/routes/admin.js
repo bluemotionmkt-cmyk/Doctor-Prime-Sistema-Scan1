@@ -486,6 +486,9 @@ router.post('/configuracoes', adminOnly, (req, res) => {
   db.setSetting('lp_testimonials', JSON.stringify(testimonials));
   db.setSetting('lp_hero_button', util.clean(b.lp_hero_button, 40) || before.lp_hero_button);
   db.setSetting('lp_hero_overlay', overlay);
+  // vazio = esconde o texto pequeno; título vazio volta ao padrão
+  db.setSetting('lp_dep_eyebrow', util.clean(b.lp_dep_eyebrow, 40));
+  db.setSetting('lp_dep_title', util.clean(b.lp_dep_title, 120) || before.lp_dep_title || 'Quem já é cliente');
   db.setSetting('lp_testimonial_format', b.lp_testimonial_format === 'horizontal' ? 'horizontal' : 'vertical');
   db.setSetting('lp_hero_type', heroType);
   db.setSetting('lp_hero_youtube', heroYoutube);

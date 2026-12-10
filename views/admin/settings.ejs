@@ -128,6 +128,10 @@
 
       <h3 class="lp-h">4. Depoimentos em vídeo</h3>
       <p class="help" style="margin-bottom:.75rem">Use apenas depoimentos reais, com autorização do cliente. Cole o link do YouTube ou envie o vídeo (MP4 até 60 MB). A página sempre mostra 3 espaços: sem vídeo, aparece "Vídeo em breve".</p>
+      <div class="form-grid">
+        <div class="field"><label for="lp_dep_eyebrow">Texto acima do título <span class="opt">(opcional)</span></label><input id="lp_dep_eyebrow" name="lp_dep_eyebrow" type="text" maxlength="40" value="<%= s.lp_dep_eyebrow %>" placeholder="Depoimentos"><span class="help">Texto pequeno em destaque. Deixe em branco para ocultar.</span></div>
+        <div class="field"><label for="lp_dep_title">Título da seção</label><input id="lp_dep_title" name="lp_dep_title" type="text" maxlength="120" value="<%= s.lp_dep_title %>" placeholder="Quem já é cliente"></div>
+      </div>
       <div class="field" style="max-width:420px">
         <label for="lp_testimonial_format">Formato dos vídeos</label>
         <select id="lp_testimonial_format" name="lp_testimonial_format">
