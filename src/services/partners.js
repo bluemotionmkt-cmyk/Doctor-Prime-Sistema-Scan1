@@ -81,6 +81,37 @@ function remove(id) {
   db.get().prepare('DELETE FROM partners WHERE id = ?').run(id);
 }
 
+// Exclusão em massa: QR Codes e acesso do parceiro saem junto; os leads ficam, sem parceiro de origem.
+// Por padrão, parceiros com comissões ou pagamentos não são excluídos. Com withFinance, o histórico financeiro
+// deles (comissões e pagamentos) é apagado junto.
+function removeMany(ids, { withFinance = false } = {}) {
+  const list = [...new Set([].concat(ids || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+  const conn = db.get();
+  const finance = conn.prepare(`SELECT (SELECT COUNT(*) FROM commissions WHERE partner_id = ?) + (SELECT COUNT(*) FROM payments WHERE partner_id = ?) AS n`);
+  const removed = [];
+  const kept = [];
+  conn.transaction(() => {
+    for (const id of list) {
+      const p = get(id);
+      if (!p) continue;
+      if (finance.get(id, id).n > 0) {
+        if (!withFinance) { kept.push(p.name); continue; }
+        conn.prepare('DELETE FROM commissions WHERE partner_id = ?').run(id);
+        conn.prepare('DELETE FROM payments WHERE partner_id = ?').run(id);
+      }
+      conn.prepare(`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE partner_id = ?)`).run(id);
+      conn.prepare('DELETE FROM partners WHERE id = ?').run(id);
+      removed.push(p.name);
+    }
+  })();
+  return { removed, kept };
+}
+
+function removeAll() {
+  const ids = db.get().prepare('SELECT id FROM partners').all().map((r) => r.id);
+  return removeMany(ids, { withFinance: true }).removed.length;
+}
+
 function get(id) {
   return db.get().prepare('SELECT * FROM partners WHERE id = ?').get(id);
 }
@@ -121,6 +152,6 @@ function fileSlug(name) {
 }
 
 module.exports = {
-  validate, create, update, setStatus, canDelete, remove, get, createQr, listQr, getQr, setQrActive,
+  validate, create, update, setStatus, canDelete, remove, removeMany, removeAll, get, createQr, listQr, getQr, setQrActive,
   qrUrl, qrPng, qrSvg, qrDataUrl, fileSlug,
 };

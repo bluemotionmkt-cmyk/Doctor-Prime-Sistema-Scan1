@@ -451,3 +451,56 @@ test('landing: foto e vídeo do topo enviados pelo painel', async () => {
   assert.match(lp2.text, /class="hero-yt" data-yt="dQw4w9WgXcQ"/);
   for (const u of [foto.json.url, video.json.url]) fs.rmSync(path.join(path.dirname(DB_FILE), 'uploads', u.slice(7)), { force: true });
 });
+
+test('exclusão em massa de leads e parceiros, e zerar leads com senha', async () => {
+  const conn = db.get();
+  const count = () => conn.prepare('SELECT COUNT(*) AS n FROM leads').get().n;
+  const pagina = await req(ctx.admin, 'GET', '/admin/leads');
+  const csrf = csrfOf(pagina.text);
+  assert.match(pagina.text, /data-bulk-all/);
+  assert.match(pagina.text, /id="dlg-zerar"/);
+  const antes = count();
+  assert.ok(antes >= 3);
+  const ids = conn.prepare('SELECT id FROM leads ORDER BY id LIMIT 2').all().map((r) => String(r.id));
+  const del = await req(ctx.admin, 'POST', '/admin/leads/excluir', { form: [['_csrf', csrf], ['return_qs', 'status=novo'], ...ids.map((i) => ['ids', i])] });
+  assert.equal(del.status, 303);
+  assert.equal(del.location, '/admin/leads?status=novo');
+  assert.equal(count(), antes - 2);
+
+  // parceiros: sem histórico financeiro sai; com comissão fica
+  const t = new Date().toISOString();
+  const livre = conn.prepare(`INSERT INTO partners (name, status, created_at, updated_at) VALUES ('Parceiro Sem Comissão', 'ativo', ?, ?)`).run(t, t).lastInsertRowid;
+  const pcsrf = csrfOf((await req(ctx.admin, 'GET', '/admin/parceiros')).text);
+  const pdel = await req(ctx.admin, 'POST', '/admin/parceiros/excluir', { form: [['_csrf', pcsrf], ['ids', String(livre)], ['ids', String(ctx.partnerId)]] });
+  assert.equal(pdel.status, 303);
+  assert.equal(conn.prepare('SELECT COUNT(*) AS n FROM partners WHERE id = ?').get(livre).n, 0);
+  assert.equal(conn.prepare('SELECT COUNT(*) AS n FROM partners WHERE id = ?').get(ctx.partnerId).n, 1);
+  assert.match((await req(ctx.admin, 'GET', '/admin/parceiros')).text, /Não excluídos por terem comissões ou pagamentos/);
+  // com a opção de apagar o histórico financeiro: senha errada não exclui, senha certa exclui
+  const finErr = await req(ctx.admin, 'POST', '/admin/parceiros/excluir', { form: [['_csrf', pcsrf], ['ids', String(ctx.partnerId)], ['with_finance', '1'], ['password', 'errada-123456']] });
+  assert.equal(finErr.status, 303);
+  assert.equal(conn.prepare('SELECT COUNT(*) AS n FROM partners WHERE id = ?').get(ctx.partnerId).n, 1);
+  const finOk = await req(ctx.admin, 'POST', '/admin/parceiros/excluir', { form: [['_csrf', pcsrf], ['ids', String(ctx.partnerId)], ['with_finance', '1'], ['password', process.env.ADMIN_PASSWORD]] });
+  assert.equal(finOk.status, 303);
+  assert.equal(conn.prepare('SELECT COUNT(*) AS n FROM partners WHERE id = ?').get(ctx.partnerId).n, 0);
+  assert.equal(conn.prepare('SELECT COUNT(*) AS n FROM payments WHERE partner_id = ?').get(ctx.partnerId).n, 0);
+
+  // zerar: senha errada não apaga nada, senha certa apaga tudo
+  const errada = await req(ctx.admin, 'POST', '/admin/leads/zerar', { form: { _csrf: csrf, password: 'senha-errada-123' } });
+  assert.equal(errada.status, 303);
+  assert.ok(count() > 0);
+  assert.match((await req(ctx.admin, 'GET', '/admin/leads')).text, /Senha incorreta/);
+  const certa = await req(ctx.admin, 'POST', '/admin/leads/zerar', { form: { _csrf: csrf, password: process.env.ADMIN_PASSWORD } });
+  assert.equal(certa.status, 303);
+  assert.equal(count(), 0);
+  assert.equal(conn.prepare('SELECT COUNT(*) AS n FROM commissions').get().n, 0);
+
+  // zerar parceiros: exige senha e apaga todos
+  assert.ok(conn.prepare('SELECT COUNT(*) AS n FROM partners').get().n > 0);
+  await req(ctx.admin, 'POST', '/admin/parceiros/zerar', { form: { _csrf: pcsrf, password: 'errada-123456' } });
+  assert.ok(conn.prepare('SELECT COUNT(*) AS n FROM partners').get().n > 0);
+  const zp = await req(ctx.admin, 'POST', '/admin/parceiros/zerar', { form: { _csrf: pcsrf, password: process.env.ADMIN_PASSWORD } });
+  assert.equal(zp.status, 303);
+  assert.equal(conn.prepare('SELECT COUNT(*) AS n FROM partners').get().n, 0);
+  assert.equal(conn.prepare('SELECT COUNT(*) AS n FROM qr_codes').get().n, 0);
+});

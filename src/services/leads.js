@@ -220,4 +220,20 @@ function anonymize(id, userId) {
   })();
 }
 
-module.exports = { BusinessError, validatePublic, capture, get, events, list, listAll, changeStatus, addNote, anonymize };
+const toIds = (v) => [...new Set([].concat(v || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+
+// Exclusão definitiva: histórico, conversão e comissão do lead saem junto (ON DELETE CASCADE)
+function removeMany(ids) {
+  const list = toIds(ids);
+  if (!list.length) throw new BusinessError('Selecione ao menos um lead.');
+  const stmt = db.get().prepare('DELETE FROM leads WHERE id = ?');
+  let removed = 0;
+  db.get().transaction(() => { for (const id of list) removed += stmt.run(id).changes; })();
+  return removed;
+}
+
+function removeAll() {
+  return db.get().prepare('DELETE FROM leads').run().changes;
+}
+
+module.exports = { BusinessError, validatePublic, capture, get, events, list, listAll, changeStatus, addNote, anonymize, removeMany, removeAll };

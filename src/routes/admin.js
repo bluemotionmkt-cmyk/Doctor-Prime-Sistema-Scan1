@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
+const bcrypt = require('bcryptjs');
 const config = require('../config');
 const db = require('../db');
 const auth = require('../auth');
@@ -108,6 +109,39 @@ router.get('/parceiros/:id/editar', adminOnly, (req, res) => {
   const partner = paramId(req) && partners.get(paramId(req));
   if (!partner) return notFound(res, 'Parceiro');
   res.render('admin/partner-form', { title: `Editar ${partner.name}`, partner, values: partner, errors: {} });
+});
+
+// Ações irreversíveis em massa exigem a senha de quem está logado
+const passwordOk = (req) => {
+  const row = db.get().prepare('SELECT password_hash FROM users WHERE id = ?').get(req.user.id);
+  return !!row && bcrypt.compareSync(String(req.body.password || ''), row.password_hash);
+};
+
+router.post('/parceiros/excluir', adminOnly, (req, res) => {
+  const withFinance = req.body.with_finance === '1';
+  if (withFinance && !passwordOk(req)) {
+    audit(req, 'partner.bulk_delete_denied', 'partner', null);
+    res.flash('erro', 'Senha incorreta. Nenhum parceiro foi excluído.');
+    return res.redirect(303, '/admin/parceiros');
+  }
+  const { removed, kept } = partners.removeMany(req.body.ids, { withFinance });
+  if (removed.length) audit(req, 'partner.bulk_delete', 'partner', null, { names: removed, with_finance: withFinance });
+  if (!removed.length && !kept.length) res.flash('erro', 'Selecione ao menos um parceiro.');
+  else if (!kept.length) res.flash('ok', removed.length === 1 ? `${removed[0]} excluído.` : `${removed.length} parceiros excluídos.`);
+  else res.flash('erro', `${removed.length ? `${removed.length} ${removed.length === 1 ? 'parceiro excluído' : 'parceiros excluídos'}. ` : ''}Não excluídos por terem comissões ou pagamentos: ${kept.join(', ')}. Para excluir mesmo assim, marque a opção de apagar o histórico financeiro e digite sua senha.`);
+  res.redirect(303, '/admin/parceiros');
+});
+
+router.post('/parceiros/zerar', adminOnly, (req, res) => {
+  if (!passwordOk(req)) {
+    audit(req, 'partner.delete_all_denied', 'partner', null);
+    res.flash('erro', 'Senha incorreta. Nenhum parceiro foi excluído.');
+    return res.redirect(303, '/admin/parceiros');
+  }
+  const n = partners.removeAll();
+  audit(req, 'partner.delete_all', 'partner', null, { removed: n });
+  res.flash('ok', n === 1 ? '1 parceiro excluído. A lista está zerada.' : `${n} parceiros excluídos. A lista está zerada.`);
+  res.redirect(303, '/admin/parceiros');
 });
 
 router.post('/parceiros/:id', adminOnly, (req, res) => {
@@ -297,6 +331,35 @@ router.post('/leads/:id/notas', (req, res) => {
     res.flash('erro', err.message);
   }
   res.redirect(303, `/admin/leads/${id}`);
+});
+
+const backToLeads = (req) => {
+  const qs = String(req.body.return_qs || '');
+  return `/admin/leads${/^[\w%=&.+-]*$/.test(qs) && qs ? `?${qs}` : ''}`;
+};
+
+router.post('/leads/excluir', adminOnly, (req, res) => {
+  try {
+    const n = leads.removeMany(req.body.ids);
+    audit(req, 'lead.bulk_delete', 'lead', null, { ids: [].concat(req.body.ids || []), removed: n });
+    res.flash('ok', n === 1 ? '1 lead excluído.' : `${n} leads excluídos.`);
+  } catch (err) {
+    if (!(err instanceof leads.BusinessError)) throw err;
+    res.flash('erro', err.message);
+  }
+  res.redirect(303, backToLeads(req));
+});
+
+router.post('/leads/zerar', adminOnly, (req, res) => {
+  if (!passwordOk(req)) {
+    audit(req, 'lead.delete_all_denied', 'lead', null);
+    res.flash('erro', 'Senha incorreta. Nenhum lead foi apagado.');
+    return res.redirect(303, '/admin/leads');
+  }
+  const n = leads.removeAll();
+  audit(req, 'lead.delete_all', 'lead', null, { removed: n });
+  res.flash('ok', n === 1 ? '1 lead apagado. A lista está zerada.' : `${n} leads apagados. A lista está zerada.`);
+  res.redirect(303, '/admin/leads');
 });
 
 router.post('/leads/:id/anonimizar', adminOnly, (req, res) => {

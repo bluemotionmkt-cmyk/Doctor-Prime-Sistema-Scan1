@@ -3,7 +3,8 @@
   <div><h1>Parceiros</h1></div>
   <div class="actions">
     <a class="btn btn-ghost" href="/admin/relatorios/parceiros.csv?from=2000-01-01"><%- icon('download') %>Exportar CSV</a>
-    <% if (user.role === 'admin') { %><a class="btn" href="/admin/parceiros/novo">Cadastrar parceiro</a><% } %>
+    <% if (user.role === 'admin') { %><button class="btn btn-danger-ghost" type="button" data-open="dlg-zerar">Zerar todos os parceiros</button>
+    <a class="btn" href="/admin/parceiros/novo">Cadastrar parceiro</a><% } %>
   </div>
 </header>
 
@@ -24,11 +25,21 @@
   <% } else if (!rows.length) { %>
     <div class="panel-empty">Nenhum parceiro encontrado com esses filtros.</div>
   <% } else { %>
+  <% const bulk = user.role === 'admin'; %>
+  <form method="post" action="/admin/parceiros/excluir" data-bulk data-one="parceiro selecionado" data-many="parceiros selecionados">
+  <% if (bulk) { %>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="bulk-bar">
+      <span class="small muted" data-bulk-count aria-live="polite">Nenhum parceiro selecionado.</span>
+      <button class="btn btn-danger-ghost btn-sm" type="button" data-open="dlg-del" data-needs-sel disabled>Excluir selecionados</button>
+    </div>
+  <% } %>
   <div class="table-wrap"><table class="t">
-    <thead><tr><th>Estabelecimento</th><th>Situação</th><th class="r">Acessos</th><th class="r">Leads</th><th class="r">Conversões</th><th class="r">Taxa</th><th class="r">Comissões</th></tr></thead>
+    <thead><tr><% if (bulk) { %><th class="chk"><input type="checkbox" data-bulk-all aria-label="Selecionar todos os parceiros"></th><% } %><th>Estabelecimento</th><th>Situação</th><th class="r">Acessos</th><th class="r">Leads</th><th class="r">Conversões</th><th class="r">Taxa</th><th class="r">Comissões</th></tr></thead>
     <tbody>
     <% for (const r of rows) { %>
       <tr>
+        <% if (bulk) { %><td class="chk"><input type="checkbox" name="ids" value="<%= r.id %>" aria-label="Selecionar <%= r.name %>"></td><% } %>
         <td><a class="row-link" href="/admin/parceiros/<%= r.id %>"><%= r.name %></a><% if (r.city) { %><span class="sub"><%= r.city %></span><% } %></td>
         <td><span class="badge b-<%= r.status %>"><%= r.status === 'ativo' ? 'Ativo' : 'Inativo' %></span></td>
         <td class="r"><%= h.num(r.visits) %></td>
@@ -40,6 +51,38 @@
     <% } %>
     </tbody>
   </table></div>
+  <% if (bulk) { %>
+  <dialog class="dlg" id="dlg-del" aria-labelledby="dlg-del-t">
+    <h2 id="dlg-del-t">Excluir <span data-bulk-n>0</span> <span data-bulk-noun>parceiros</span>?</h2>
+    <p>Os QR Codes e o acesso desses parceiros são apagados, e os totens impressos deixam de funcionar. Os leads que eles indicaram continuam na lista, mas sem parceiro de origem.</p>
+    <label class="dlg-opt"><input type="checkbox" name="with_finance" value="1" data-reveal="fin-pass">
+      <span><strong>Excluir também parceiros com comissões ou pagamentos</strong>Apaga o histórico financeiro deles. Sem esta opção, esses parceiros ficam na lista.</span></label>
+    <div class="field" id="fin-pass" hidden><label for="del-pass">Digite sua senha para confirmar</label>
+      <input id="del-pass" name="password" type="password" autocomplete="current-password" disabled required></div>
+    <p class="dlg-warn">Não dá para desfazer.</p>
+    <div class="dlg-actions">
+      <button class="btn btn-ghost" type="button" data-close>Cancelar</button>
+      <button class="btn btn-red" type="submit">Excluir</button>
+    </div>
+  </dialog>
+  <% } %>
+  </form>
   <% } %>
 </section>
+<% if (user.role === 'admin') { %>
+<dialog class="dlg" id="dlg-zerar" aria-labelledby="dlg-zerar-t">
+  <form method="post" action="/admin/parceiros/zerar">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <h2 id="dlg-zerar-t">Zerar todos os parceiros?</h2>
+    <p>Todos os parceiros do sistema serão excluídos, com seus QR Codes, acessos, comissões e pagamentos. Os totens impressos deixam de funcionar. Os leads continuam na lista, sem parceiro de origem.</p>
+    <p class="dlg-warn">Não dá para desfazer. Se quiser guardar uma cópia, use antes o botão Exportar CSV.</p>
+    <div class="field"><label for="zerar-pass">Digite sua senha para confirmar</label>
+      <input id="zerar-pass" name="password" type="password" autocomplete="current-password" required></div>
+    <div class="dlg-actions">
+      <button class="btn btn-ghost" type="button" data-close>Cancelar</button>
+      <button class="btn btn-red" type="submit">Zerar todos os parceiros</button>
+    </div>
+  </form>
+</dialog>
+<% } %>
 <%- include('../partials/admin-bottom') %>

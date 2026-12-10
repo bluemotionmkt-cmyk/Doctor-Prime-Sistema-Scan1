@@ -2,7 +2,8 @@
 <header class="main-head">
   <div><h1>Leads</h1></div>
   <div class="actions">
-    <% if (user.role === 'admin') { %><a class="btn btn-ghost" href="/admin/leads.csv<%= qs ? `?${qs}` : '' %>"><%- icon('download') %>Exportar CSV</a><% } %>
+    <% if (user.role === 'admin') { %><a class="btn btn-ghost" href="/admin/leads.csv<%= qs ? `?${qs}` : '' %>"><%- icon('download') %>Exportar CSV</a>
+    <button class="btn btn-danger-ghost" type="button" data-open="dlg-zerar">Zerar todos os leads</button><% } %>
   </div>
 </header>
 
@@ -24,11 +25,22 @@
   <% if (!rows.length) { %>
     <div class="panel-empty"><%= qs ? 'Nenhum lead encontrado com esses filtros.' : 'Nenhum lead ainda. Eles aparecem aqui assim que alguém preencher o formulário da página.' %></div>
   <% } else { %>
+  <% const bulk = user.role === 'admin'; %>
+  <form method="post" action="/admin/leads/excluir" data-bulk data-one="lead selecionado" data-many="leads selecionados">
+  <% if (bulk) { %>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="return_qs" value="<%= qs %>">
+    <div class="bulk-bar">
+      <span class="small muted" data-bulk-count aria-live="polite">Nenhum lead selecionado.</span>
+      <button class="btn btn-danger-ghost btn-sm" type="button" data-open="dlg-del" data-needs-sel disabled>Excluir selecionados</button>
+    </div>
+  <% } %>
   <div class="table-wrap"><table class="t">
-    <thead><tr><th>Lead</th><th>WhatsApp</th><th>Parceiro de origem</th><th>Recebido em</th><th>Status</th></tr></thead>
+    <thead><tr><% if (bulk) { %><th class="chk"><input type="checkbox" data-bulk-all aria-label="Selecionar todos os leads desta página"></th><% } %><th>Lead</th><th>WhatsApp</th><th>Parceiro de origem</th><th>Recebido em</th><th>Status</th></tr></thead>
     <tbody>
     <% for (const l of rows) { %>
       <tr>
+        <% if (bulk) { %><td class="chk"><input type="checkbox" name="ids" value="<%= l.id %>" aria-label="Selecionar <%= l.name %>"></td><% } %>
         <td><a class="row-link" href="/admin/leads/<%= l.id %>"><%= l.name %></a><span class="sub"><%= l.email || '' %></span></td>
         <td class="num"><%= l.anonymized_at ? '—' : h.fmtPhone(l.phone) %></td>
         <td><%= l.partner_name || 'Acesso direto' %></td>
@@ -38,6 +50,18 @@
     <% } %>
     </tbody>
   </table></div>
+  <% if (bulk) { %>
+  <dialog class="dlg" id="dlg-del" aria-labelledby="dlg-del-t">
+    <h2 id="dlg-del-t">Excluir <span data-bulk-n>0</span> <span data-bulk-noun>leads</span>?</h2>
+    <p>Os leads somem da lista, dos relatórios e da área do parceiro. Se algum estiver convertido, a conversão e a comissão dele também são apagadas.</p>
+    <p class="dlg-warn">Não dá para desfazer.</p>
+    <div class="dlg-actions">
+      <button class="btn btn-ghost" type="button" data-close>Cancelar</button>
+      <button class="btn btn-red" type="submit">Excluir</button>
+    </div>
+  </dialog>
+  <% } %>
+  </form>
   <div class="pager">
     <span><%= h.num(total) %> <%= total === 1 ? 'lead' : 'leads' %></span>
     <span style="display:flex;gap:.4rem;align-items:center">
@@ -49,4 +73,20 @@
   </div>
   <% } %>
 </section>
+<% if (user.role === 'admin') { %>
+<dialog class="dlg" id="dlg-zerar" aria-labelledby="dlg-zerar-t">
+  <form method="post" action="/admin/leads/zerar">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <h2 id="dlg-zerar-t">Zerar todos os leads?</h2>
+    <p>Todos os leads do sistema serão apagados, não só os desta página ou deste filtro. Conversões e comissões ligadas a eles também. Parceiros, QR Codes e acessos continuam.</p>
+    <p class="dlg-warn">Não dá para desfazer. Se quiser guardar uma cópia, use antes o botão Exportar CSV.</p>
+    <div class="field"><label for="zerar-pass">Digite sua senha para confirmar</label>
+      <input id="zerar-pass" name="password" type="password" autocomplete="current-password" required></div>
+    <div class="dlg-actions">
+      <button class="btn btn-ghost" type="button" data-close>Cancelar</button>
+      <button class="btn btn-red" type="submit">Zerar todos os leads</button>
+    </div>
+  </form>
+</dialog>
+<% } %>
 <%- include('../partials/admin-bottom') %>

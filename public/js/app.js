@@ -42,6 +42,56 @@
     update();
   }
 
+  // Seleção em massa (leads e parceiros) e janelas de confirmação
+  document.querySelectorAll('form[data-bulk]').forEach(function (form) {
+    var boxes = function () { return Array.prototype.slice.call(form.querySelectorAll('input[name=ids]')); };
+    var all = form.querySelector('[data-bulk-all]');
+    var update = function () {
+      var list = boxes();
+      var n = list.filter(function (b) { return b.checked; }).length;
+      var c = form.querySelector('[data-bulk-count]');
+      if (c) c.textContent = n ? n + ' ' + (n === 1 ? form.dataset.one : form.dataset.many) + '.' : 'Nenhum ' + form.dataset.one.replace(' selecionado', '') + ' selecionado.';
+      form.querySelectorAll('[data-bulk-n]').forEach(function (el) { el.textContent = n; });
+      form.querySelectorAll('[data-bulk-noun]').forEach(function (el) { el.textContent = (n === 1 ? form.dataset.one : form.dataset.many).split(' ')[0]; });
+      form.querySelectorAll('[data-needs-sel]').forEach(function (b) { b.disabled = n === 0; });
+      if (all) { all.checked = n > 0 && n === list.length; all.indeterminate = n > 0 && n < list.length; }
+      form.querySelectorAll('tbody tr').forEach(function (tr) { var b = tr.querySelector('input[name=ids]'); tr.classList.toggle('is-sel', !!(b && b.checked)); });
+    };
+    if (all) all.addEventListener('change', function () { boxes().forEach(function (b) { b.checked = all.checked; }); update(); });
+    form.addEventListener('change', update);
+    update();
+  });
+
+  document.addEventListener('click', function (ev) {
+    var open = ev.target.closest('[data-open]');
+    if (open) {
+      var dlg = document.getElementById(open.dataset.open);
+      if (dlg && dlg.showModal) {
+        dlg.querySelectorAll('input[type=password]').forEach(function (i) { i.value = ''; });
+        dlg.showModal();
+        var first = dlg.querySelector('input[type=password]') || dlg.querySelector('[data-close]');
+        if (first) first.focus();
+      }
+      return;
+    }
+    if (ev.target.closest('[data-close]')) { var d = ev.target.closest('dialog'); if (d) d.close(); return; }
+    // clique fora da janela fecha
+    if (ev.target.tagName === 'DIALOG' && ev.target.classList.contains('dlg')) ev.target.close();
+  });
+
+  // Opção que exige senha: mostra e ativa o campo só quando marcada
+  document.querySelectorAll('[data-reveal]').forEach(function (chk) {
+    var box = document.getElementById(chk.dataset.reveal);
+    var sync = function () {
+      box.hidden = !chk.checked;
+      box.querySelectorAll('input').forEach(function (i) { i.disabled = !chk.checked; if (!chk.checked) i.value = ''; });
+      if (chk.checked) { var i = box.querySelector('input'); if (i) i.focus(); }
+    };
+    chk.addEventListener('change', sync);
+    var dlg = chk.closest('dialog');
+    if (dlg) dlg.addEventListener('close', function () { chk.checked = false; sync(); });
+  });
+
   // Copiar credenciais
   document.querySelectorAll('[data-copy]').forEach(function (btn) {
     btn.addEventListener('click', function () {

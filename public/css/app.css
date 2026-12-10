@@ -206,3 +206,21 @@ details.more[open] summary { border-bottom: 1px solid #EBF0F5; margin-bottom: 1r
 
 /* campos que só valem para um tipo de fundo do topo */
 .hero-up [data-for][hidden] { display: none !important; }
+
+/* Seleção em massa e janelas de confirmação */
+.bulk-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 1.1rem; border-bottom: 1px solid var(--c-line); background: #FAFBFD; }
+.t th.chk, .t td.chk { width: 1%; padding-right: 0; }
+.t input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--c-navy-800); cursor: pointer; vertical-align: middle; }
+.t tr.is-sel td { background: var(--c-red-50); }
+.dlg { border: 0; border-radius: var(--r-m); padding: 1.6rem 1.6rem 1.3rem; width: min(460px, calc(100% - 2rem)); border-top: 6px solid var(--c-red); box-shadow: 0 30px 60px -20px rgba(10,31,58,.45); color: var(--c-ink, inherit); }
+.dlg::backdrop { background: rgba(10,31,58,.55); }
+.dlg h2 { font-size: 1.2rem; margin: 0 0 .6rem; }
+.dlg p { margin: 0 0 .7rem; color: var(--c-muted); line-height: 1.5; }
+.dlg .dlg-warn { color: var(--c-red-700); font-weight: 600; }
+.dlg .field { margin-top: 1rem; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.2rem; flex-wrap: wrap; }
+.dlg-opt { display: flex; gap: .7rem; align-items: flex-start; padding: .8rem .9rem; border: 1px solid var(--c-line); border-radius: var(--r-s); margin: .4rem 0 .9rem; cursor: pointer; }
+.dlg-opt input { width: 18px; height: 18px; margin-top: .15rem; flex: none; accent-color: var(--c-red); }
+.dlg-opt span { color: var(--c-muted); font-size: .92rem; line-height: 1.45; }
+.dlg-opt strong { display: block; color: var(--c-navy-900); margin-bottom: .15rem; }
+.dlg .field[hidden] { display: none; }
