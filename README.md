@@ -161,3 +161,6 @@ test/e2e.test.js          teste de ponta a ponta
 - `/parceiro`: área do parceiro;
 - `/privacidade`: política de privacidade;
 - `/healthz`: verificação de saúde do servidor.
+
+### Perdeu o acesso de administrador?
+Em **Variables**, defina `ADMIN_EMAIL` (o e-mail) e `ADMIN_RESET_PASSWORD` (mínimo 10 caracteres, letras e números). Ao reiniciar, esse e-mail vira administrador com essa senha e o sistema pede a troca no primeiro acesso. **Depois de entrar, apague `ADMIN_RESET_PASSWORD`.**
