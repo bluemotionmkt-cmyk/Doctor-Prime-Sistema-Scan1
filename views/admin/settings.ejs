@@ -112,6 +112,10 @@
 
       <h3 class="lp-h">2. Vídeo de apresentação</h3>
       <div class="form-grid">
+        <div class="field"><label for="lp_video_eyebrow">Texto acima do título <span class="opt">(opcional)</span></label><input id="lp_video_eyebrow" name="lp_video_eyebrow" type="text" maxlength="40" value="<%= s.lp_video_eyebrow %>" placeholder="Assista"><span class="help">Deixe em branco para ocultar.</span></div>
+        <div class="field"><label for="lp_video_title">Título da seção</label><input id="lp_video_title" name="lp_video_title" type="text" maxlength="120" value="<%= s.lp_video_title %>" placeholder="Conheça a Doctor Prime"><span class="help">Em branco, volta para "Conheça a Doctor Prime".</span></div>
+      </div>
+      <div class="form-grid">
         <div class="field<%= e.lp_video_url ? ' has-error' : '' %>">
           <label for="lp_video_url">Link do vídeo</label>
           <div class="link-up">
@@ -152,7 +156,23 @@
           <div class="field" style="margin-bottom:0"><label for="t<%= i %>_role">Detalhe <span class="opt">(cidade, há quanto tempo é cliente)</span></label><input id="t<%= i %>_role" name="t<%= i %>_role" type="text" maxlength="80" value="<%= t.role %>"></div>
         </div>
       <% }) %>
-      <p class="help" style="margin-top:.75rem">Depois dos depoimentos vem o formulário de contato e o rodapé, que não precisam de configuração.</p>
+      <h3 class="lp-h">5. Formulário de contato</h3>
+      <div class="form-grid">
+        <div class="field"><label for="lp_form_eyebrow">Texto acima do título <span class="opt">(opcional)</span></label><input id="lp_form_eyebrow" name="lp_form_eyebrow" type="text" maxlength="40" value="<%= s.lp_form_eyebrow %>" placeholder="Contato"><span class="help">Deixe em branco para ocultar.</span></div>
+        <div class="field"><label for="lp_form_title">Título da seção</label><input id="lp_form_title" name="lp_form_title" type="text" maxlength="120" value="<%= s.lp_form_title %>" placeholder="Fale com um consultor"><span class="help">Em branco, volta para "Fale com um consultor".</span></div>
+        <div class="field full"><label for="lp_form_text">Texto abaixo do título <span class="opt">(opcional)</span></label><textarea id="lp_form_text" name="lp_form_text" maxlength="300" rows="2"><%= s.lp_form_text %></textarea></div>
+        <div class="field full"><label for="lp_form_point1">Destaque 1 <span class="opt">(ícone de conversa)</span></label><input id="lp_form_point1" name="lp_form_point1" type="text" maxlength="120" value="<%= s.lp_form_point1 %>"></div>
+        <div class="field full"><label for="lp_form_point2">Destaque 2 <span class="opt">(ícone de relógio)</span></label><input id="lp_form_point2" name="lp_form_point2" type="text" maxlength="120" value="<%= s.lp_form_point2 %>"></div>
+        <div class="field full"><label for="lp_form_point3">Destaque 3 <span class="opt">(ícone de escudo)</span></label><input id="lp_form_point3" name="lp_form_point3" type="text" maxlength="120" value="<%= s.lp_form_point3 %>"><span class="help">Destaque em branco não aparece.</span></div>
+        <div class="field"><label for="lp_form_button">Texto do botão de envio</label><input id="lp_form_button" name="lp_form_button" type="text" maxlength="40" value="<%= s.lp_form_button %>" placeholder="Quero receber contato"></div>
+        <div class="field"><label for="lp_form_note">Aviso abaixo do botão <span class="opt">(opcional)</span></label><input id="lp_form_note" name="lp_form_note" type="text" maxlength="200" value="<%= s.lp_form_note %>"></div>
+      </div>
+
+      <h3 class="lp-h">6. Mensagem depois do envio</h3>
+      <div class="form-grid">
+        <div class="field"><label for="lp_success_title">Título</label><input id="lp_success_title" name="lp_success_title" type="text" maxlength="80" value="<%= s.lp_success_title %>" placeholder="Recebemos seu contato"><span class="help">O primeiro nome da pessoa entra no final, por exemplo: "Recebemos seu contato, Ana."</span></div>
+        <div class="field"><label for="lp_success_text">Texto <span class="opt">(opcional)</span></label><textarea id="lp_success_text" name="lp_success_text" maxlength="200" rows="2"><%= s.lp_success_text %></textarea></div>
+      </div>
     </div>
   </section>
 

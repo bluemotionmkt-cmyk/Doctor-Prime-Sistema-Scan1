@@ -449,6 +449,23 @@ test('landing: foto e vídeo do topo enviados pelo painel', async () => {
   assert.equal(ok.status, 303);
   const lp2 = await req(jar(), 'GET', '/');
   assert.match(lp2.text, /class="hero-yt" data-yt="dQw4w9WgXcQ"/);
+  // títulos e textos editáveis: preenchidos aparecem; obrigatório em branco volta ao padrão; opcional em branco some
+  const textos = await req(ctx.admin, 'POST', '/admin/configuracoes', { form: { ...form, lp_hero_type: 'youtube', lp_hero_youtube: 'https://youtu.be/dQw4w9WgXcQ',
+    lp_video_eyebrow: '', lp_video_title: 'Veja como funciona', lp_form_eyebrow: 'Fale conosco', lp_form_title: '', lp_form_text: 'Texto novo do formulário',
+    lp_form_point1: 'Destaque novo', lp_form_point2: '', lp_form_point3: '', lp_form_button: 'Quero falar agora', lp_form_note: '',
+    lp_success_title: 'Pronto', lp_success_text: 'Já já falamos com você.' } });
+  assert.equal(textos.status, 303);
+  const lp3 = (await req(jar(), 'GET', '/')).text;
+  assert.match(lp3, /id="t-video">Veja como funciona</);
+  assert.doesNotMatch(lp3, />Assista</);
+  assert.match(lp3, /<p class="eyebrow">Fale conosco<\/p>/);
+  assert.match(lp3, /id="t-contato">Fale com um consultor</);
+  assert.match(lp3, /Texto novo do formulário/);
+  assert.equal((lp3.match(/<li><svg/g) || []).length, 1, 'só o destaque preenchido');
+  assert.match(lp3, /type="submit">Quero falar agora</);
+  assert.doesNotMatch(lp3, /class="form-note"/);
+  assert.match(lp3, /<h2>Pronto<span data-first-name>/);
+  assert.match(lp3, /Já já falamos com você\./);
   for (const u of [foto.json.url, video.json.url]) fs.rmSync(path.join(path.dirname(DB_FILE), 'uploads', u.slice(7)), { force: true });
 });
 

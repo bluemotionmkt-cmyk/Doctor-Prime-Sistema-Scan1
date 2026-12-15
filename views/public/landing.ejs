@@ -35,8 +35,8 @@
   <section class="lp-video" id="video" aria-labelledby="t-video">
     <div class="wrap">
       <header class="lp-head reveal">
-        <p class="eyebrow">Assista</p>
-        <h2 class="title" id="t-video">Conheça a Doctor Prime</h2>
+        <% if (settings.lp_video_eyebrow) { %><p class="eyebrow"><%= settings.lp_video_eyebrow %></p><% } %>
+        <h2 class="title" id="t-video"><%= settings.lp_video_title %></h2>
       </header>
       <div class="video-card reveal">
         <div class="video-frame">
@@ -76,14 +76,13 @@
   <section class="lp-form" id="contato" aria-labelledby="t-contato">
     <div class="wrap lp-form-grid">
       <div class="lp-form-copy reveal">
-        <p class="eyebrow">Contato</p>
-        <h2 class="title" id="t-contato">Fale com um consultor</h2>
-        <p class="sub">Deixe seu contato. Retornamos no horário que você escolher, sem compromisso.</p>
-        <ul class="lp-points">
-          <li><%- icon('chat', 18) %><span>Um consultor fala com você pelo WhatsApp ou por telefone</span></li>
-          <li><%- icon('clock', 18) %><span>Você escolhe o melhor horário para o contato</span></li>
-          <li><%- icon('shield', 18) %><span>Seus dados ficam protegidos, conforme a LGPD</span></li>
-        </ul>
+        <% if (settings.lp_form_eyebrow) { %><p class="eyebrow"><%= settings.lp_form_eyebrow %></p><% } %>
+        <h2 class="title" id="t-contato"><%= settings.lp_form_title %></h2>
+        <% if (settings.lp_form_text) { %><p class="sub"><%= settings.lp_form_text %></p><% } %>
+        <% const pts = [['chat', settings.lp_form_point1], ['clock', settings.lp_form_point2], ['shield', settings.lp_form_point3]].filter(p => p[1]); %>
+        <% if (pts.length) { %><ul class="lp-points">
+          <% pts.forEach(([ic, txt]) => { %><li><%- icon(ic, 18) %><span><%= txt %></span></li><% }) %>
+        </ul><% } %>
       </div>
       <div class="form-card reveal" style="--d: 90ms">
         <div id="form-area">
@@ -139,14 +138,14 @@
               <label class="check"><input type="checkbox" name="marketing" value="1"<%= v.marketing ? ' checked' : '' %>>
                 <span>Quero receber novidades da Doctor Prime.</span></label>
             </div>
-            <button class="btn btn-red btn-block" type="submit">Quero receber contato</button>
-            <p class="form-note">Usamos seus dados apenas para este atendimento. Você pode pedir a exclusão a qualquer momento.</p>
+            <button class="btn btn-red btn-block" type="submit"><%= settings.lp_form_button %></button>
+            <% if (settings.lp_form_note) { %><p class="form-note"><%= settings.lp_form_note %></p><% } %>
           </form>
         </div>
         <div id="form-success" class="success" hidden tabindex="-1">
           <div class="success-mark"><%- icon('check', 26) %></div>
-          <h2>Recebemos seu contato<span data-first-name></span>.</h2>
-          <p>Um consultor da Doctor Prime vai falar com você pelo WhatsApp no horário escolhido.</p>
+          <h2><%= settings.lp_success_title %><span data-first-name></span>.</h2>
+          <% if (settings.lp_success_text) { %><p><%= settings.lp_success_text %></p><% } %>
           <% if (whatsapp) { %><a class="btn btn-ghost" href="https://wa.me/<%= whatsapp %>" target="_blank" rel="noopener"><%- icon('chat') %>Prefiro chamar agora</a><% } %>
         </div>
       </div>

@@ -200,6 +200,18 @@ const DEFAULT_SETTINGS = {
   lp_dep_title: 'Quem já é cliente',
   lp_whatsapp: '',
   lp_testimonials: '[]',
+  lp_video_eyebrow: 'Assista',
+  lp_video_title: 'Conheça a Doctor Prime',
+  lp_form_eyebrow: 'Contato',
+  lp_form_title: 'Fale com um consultor',
+  lp_form_text: 'Deixe seu contato. Retornamos no horário que você escolher, sem compromisso.',
+  lp_form_point1: 'Um consultor fala com você pelo WhatsApp ou por telefone',
+  lp_form_point2: 'Você escolhe o melhor horário para o contato',
+  lp_form_point3: 'Seus dados ficam protegidos, conforme a LGPD',
+  lp_form_button: 'Quero receber contato',
+  lp_form_note: 'Usamos seus dados apenas para este atendimento. Você pode pedir a exclusão a qualquer momento.',
+  lp_success_title: 'Recebemos seu contato',
+  lp_success_text: 'Um consultor da Doctor Prime vai falar com você pelo WhatsApp no horário escolhido.',
   lead_webhook_url: '',
   privacy_contact_email: '',
   company_legal_name: 'Doctor Prime',
@@ -241,4 +253,20 @@ function setSetting(key, value) {
     .run(key, String(value));
 }
 
-module.exports = { open, get, getSetting, getSettings, setSetting, DEFAULT_SETTINGS };
+// Textos da landing editáveis no painel. required: em branco volta ao padrão; senão, em branco esconde.
+const LP_TEXTS = [
+  { key: 'lp_video_eyebrow', max: 40 },
+  { key: 'lp_video_title', max: 120, required: true },
+  { key: 'lp_form_eyebrow', max: 40 },
+  { key: 'lp_form_title', max: 120, required: true },
+  { key: 'lp_form_text', max: 300 },
+  { key: 'lp_form_point1', max: 120 },
+  { key: 'lp_form_point2', max: 120 },
+  { key: 'lp_form_point3', max: 120 },
+  { key: 'lp_form_button', max: 40, required: true },
+  { key: 'lp_form_note', max: 200 },
+  { key: 'lp_success_title', max: 80, required: true },
+  { key: 'lp_success_text', max: 200 },
+];
+
+module.exports = { open, get, getSetting, getSettings, setSetting, DEFAULT_SETTINGS, LP_TEXTS };

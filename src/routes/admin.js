@@ -581,6 +581,11 @@ router.post('/configuracoes', adminOnly, (req, res) => {
   db.setSetting('lp_dep_eyebrow', util.clean(b.lp_dep_eyebrow, 40));
   db.setSetting('lp_dep_title', util.clean(b.lp_dep_title, 120) || before.lp_dep_title || 'Quem já é cliente');
   db.setSetting('lp_testimonial_format', b.lp_testimonial_format === 'horizontal' ? 'horizontal' : 'vertical');
+  for (const f of db.LP_TEXTS) {
+    if (!(f.key in b)) continue;
+    const val = util.clean(b[f.key], f.max);
+    db.setSetting(f.key, f.required ? (val || db.DEFAULT_SETTINGS[f.key]) : val);
+  }
   db.setSetting('lp_hero_type', heroType);
   db.setSetting('lp_hero_youtube', heroYoutube);
   media.cleanup(db.getSettings());
